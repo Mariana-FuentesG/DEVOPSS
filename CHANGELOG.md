@@ -2,6 +2,12 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.0.1] - 2026-11-28
+
+### Corregido
+- Texto duplicado y con errores en la página de inicio (`index.html`).
+- Pie de página ubicado fuera de `<body>` (HTML inválido).
+
 ## [1.0.0] - 2026-11-28
 
 ### Agregado
