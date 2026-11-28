@@ -21,11 +21,12 @@ RUN mvn -B -q package -DskipTests -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip -
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
-RUN addgroup -S app \
-    && adduser -S -G app app \
+# UID/GID numérico 10001: permite a Kubernetes verificar runAsNonRoot
+RUN addgroup -S -g 10001 app \
+    && adduser -S -u 10001 -G app app \
     && chgrp -R 0 /app \
     && chmod -R g=u /app
-USER app
+USER 10001:10001
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
     CMD wget -q -O /dev/null http://127.0.0.1:8080/actuator/health || exit 1
