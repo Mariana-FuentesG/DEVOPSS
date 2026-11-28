@@ -25,3 +25,9 @@ mvn verify                   # compila y ejecuta las pruebas
 | POST | `/api/pagos` | Crea un pago |
 | PUT | `/api/pagos/{id}` | Actualiza un pago |
 | DELETE | `/api/pagos/{id}` | Elimina un pago |
+
+## Documentación de la API
+
+- Swagger UI: <http://localhost:8080/swagger-ui.html>
+- OpenAPI (JSON): <http://localhost:8080/v3/api-docs>
+- Redoc: <http://localhost:8080/redoc.html>
