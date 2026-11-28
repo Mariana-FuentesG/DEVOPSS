@@ -165,21 +165,13 @@ jobs:
       - name: Descargar código
         uses: actions/checkout@v5
 
-      - name: Configurar Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
       - name: Construir imagen (tag = SHA del commit)
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          load: true
-          tags: pagos-svc:${{ github.sha }}
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ github.ref_name }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+        run: |
+          docker build \
+            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
+            --label org.opencontainers.image.revision=${{ github.sha }} \
+            --label org.opencontainers.image.version=${{ github.ref_name }} \
+            -t pagos-svc:${{ github.sha }} .
 
       - name: Verificar imagen (usuario no root, tamaño y HEALTHCHECK)
         run: |
@@ -226,18 +218,11 @@ jobs:
       - name: Descargar código
         uses: actions/checkout@v5
 
-      - name: Configurar Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
       - name: Construir imagen versionada con el SHA del commit
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          load: true
-          tags: pagos-svc:${{ github.sha }}
-          labels: |
-            org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: type=gha
+        run: |
+          docker build \
+            --label org.opencontainers.image.revision=${{ github.sha }} \
+            -t pagos-svc:${{ github.sha }} .
 
       - name: Inicializar Docker Swarm (entorno cloud simulado)
         run: docker swarm init
@@ -306,21 +291,15 @@ jobs:
       - name: Descargar código
         uses: actions/checkout@v5
 
-      - name: Configurar Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
       - name: Construir imagen
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          load: true
-          tags: pagos-svc:${{ github.sha }}
-          cache-from: type=gha
+        run: docker build -t pagos-svc:${{ github.sha }} .
 
       - name: Crear clúster Kubernetes efímero (kind)
-        uses: helm/kind-action@v1
-        with:
-          cluster_name: pagos
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-amd64 -o /usr/local/bin/kind
+          chmod +x /usr/local/bin/kind
+          kind create cluster --name pagos --wait 120s
+          kubectl cluster-info
 
       - name: Cargar imagen y aplicar manifiestos k8s/
         run: |
