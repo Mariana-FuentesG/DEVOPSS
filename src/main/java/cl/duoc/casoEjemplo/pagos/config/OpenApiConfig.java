@@ -13,7 +13,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("Pagos API")
-                        .version("1.1.0")
+                        .version("1.2.0")
                         .description("Microservicio de Pagos de TicketWave (DOY0101 Ingeniería DevOps)."));
     }
 }
