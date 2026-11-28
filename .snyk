@@ -1,0 +1,15 @@
+# Política de Snyk (EP2 - IE3)
+# Excepciones de riesgo aceptado: solo para vulnerabilidades SIN versión corregida,
+# con justificación y fecha de vencimiento. Al vencer, el pipeline vuelve a bloquear.
+version: v1.25.1
+ignore:
+  SNYK-JAVA-ORGGLASSFISHJAXB-20883142:
+    - '*':
+        reason: >-
+          XXE en org.glassfish.jaxb:jaxb-core 4.0.9, dependencia transitiva de Hibernate
+          (spring-boot-starter-data-jpa). Snyk informa que no existe versión corregida.
+          El microservicio solo recibe JSON y no procesa XML de usuarios, por lo que el
+          vector de ataque no es alcanzable. Se revisa en cada ejecución de Dependabot.
+        expires: 2027-01-31T00:00:00.000Z
+        created: 2026-11-28T21:50:00.000Z
+patch: {}

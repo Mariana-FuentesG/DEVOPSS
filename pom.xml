@@ -26,6 +26,10 @@
         <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
         <spotbugs-maven-plugin.version>4.9.8.2</spotbugs-maven-plugin.version>
         <jacoco.version>0.8.16</jacoco.version>
+        <sonar.organization>mariana-fuentesg</sonar.organization>
+        <sonar.projectKey>Mariana-FuentesG_DEVOPSS</sonar.projectKey>
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
     <dependencies>
