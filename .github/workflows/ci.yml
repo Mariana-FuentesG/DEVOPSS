@@ -37,3 +37,50 @@ jobs:
           name: reportes-pruebas
           path: target/surefire-reports/
           if-no-files-found: ignore
+
+  docker:
+    name: Construir imagen Docker
+    needs: build-test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Construir imagen (tag = SHA del commit)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: pagos-svc:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verificar imagen (usuario no root, tamaño y HEALTHCHECK)
+        run: |
+          USER_IMG="$(docker inspect --format '{{.Config.User}}' pagos-svc:${{ github.sha }})"
+          echo "Usuario de la imagen: ${USER_IMG}"
+          test "${USER_IMG}" = "app"
+          docker inspect --format '{{json .Config.Healthcheck}}' pagos-svc:${{ github.sha }}
+          docker image ls pagos-svc
+
+      - name: Prueba de humo del contenedor
+        run: |
+          docker run -d --name pagos-smoke -p 8080:8080 pagos-svc:${{ github.sha }}
+          for i in $(seq 1 30); do
+            STATUS="$(docker inspect --format '{{.State.Health.Status}}' pagos-smoke)"
+            echo "Estado: ${STATUS}"
+            if [ "${STATUS}" = "healthy" ]; then
+              curl -sf http://localhost:8080/api/pagos
+              exit 0
+            fi
+            sleep 5
+          done
+          docker logs pagos-smoke
+          exit 1
+
+      - name: Detener contenedor
+        if: always()
+        run: docker rm -f pagos-smoke || true
