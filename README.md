@@ -41,3 +41,10 @@ mvn verify                   # compila y ejecuta las pruebas
 ```bash
 mvn verify
 ```
+
+## Flujo de trabajo y buenas prácticas
+
+El proyecto usa **GitFlow** (`main`, `develop`, `feature/*`, `release/*`, `hotfix/*`).
+La guía completa con naming de ramas, Conventional Commits, flujos de merge, estrategia de
+revisión, estructura de carpetas y versionado está en
+[docs/guia-buenas-practicas.md](docs/guia-buenas-practicas.md).
