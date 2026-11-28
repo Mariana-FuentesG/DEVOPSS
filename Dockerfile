@@ -4,7 +4,7 @@
 #  - Etapa runtime: solo JRE 25 sobre Alpine, usuario no root y HEALTHCHECK.
 
 # ---- Etapa 1: compilación ----
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM maven:3.9-eclipse-temurin-26 AS build
 WORKDIR /app
 COPY pom.xml ./
 RUN for attempt in 1 2 3; do \
