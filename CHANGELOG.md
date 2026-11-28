@@ -9,6 +9,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Análisis estático (Checkstyle, PMD, SpotBugs) y cobertura JaCoCo 100% en el pipeline (PR #11).
 - Despliegue automático en Docker Swarm y orquestación en Kubernetes con kind (PR #12).
 - Dependabot, Snyk, SonarCloud y Trivy con bloqueo del pipeline; política `.snyk` (PR #13, #15).
+- Pipeline sin acciones de terceros (PR #18).
 - Documentación de la EP2 (PR #16).
 
 ## [1.1.0] - 2026-11-28
