@@ -1,0 +1,40 @@
+# Orquestación con Docker Compose / Docker Swarm (EP2 - IE4 / IE5)
+#   Local:  docker compose up -d --build
+#   Swarm:  docker swarm init && IMAGE_TAG=<sha> docker stack deploy -c docker-compose.yml pagos
+services:
+  pagos-svc:
+    build: .
+    image: pagos-svc:${IMAGE_TAG:-local}
+    ports:
+      - target: 8080
+        published: ${PORT:-8080}
+        protocol: tcp
+        mode: ingress
+    environment:
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
+    restart: unless-stopped
+    deploy:
+      replicas: 2                    # escalabilidad horizontal: 2 réplicas balanceadas
+      restart_policy:
+        condition: on-failure        # auto-reparación si una réplica cae
+        delay: 5s
+        max_attempts: 3
+      update_config:
+        parallelism: 1               # actualización de una réplica a la vez
+        order: start-first           # sin caída de servicio (rolling update)
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+      resources:
+        limits:                      # tope por réplica
+          cpus: "0.50"
+          memory: 512M
+        reservations:                # mínimo garantizado
+          cpus: "0.25"
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
