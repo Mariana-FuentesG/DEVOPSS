@@ -296,8 +296,7 @@ jobs:
 
       - name: Crear clúster Kubernetes efímero (kind)
         run: |
-          curl --proto '=https' --tlsv1.2 -sSfL https://kind.sigs.k8s.io/dl/v0.29.0/kind-linux-amd64 -o /usr/local/bin/kind
-          chmod +x /usr/local/bin/kind
+          kind version   # kind y kubectl vienen preinstalados en el runner ubuntu-24.04
           kind create cluster --name pagos --wait 120s
           kubectl cluster-info
 
