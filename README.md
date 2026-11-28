@@ -26,6 +26,22 @@ mvn verify                   # compila y ejecuta las pruebas
 | PUT | `/api/pagos/{id}` | Actualiza un pago |
 | DELETE | `/api/pagos/{id}` | Elimina un pago |
 
+## Contenedor Docker
+
+```bash
+docker build -t pagos-svc:local .
+docker run -d --name pagos -p 8080:8080 pagos-svc:local
+docker inspect --format '{{.State.Health.Status}}' pagos   # healthy
+```
+
+Imagen multi-stage (Maven → JRE 25 Alpine), usuario `app` sin privilegios y `HEALTHCHECK`
+sobre `/actuator/health`. El `.dockerignore` deja fuera del contexto todo lo que no es `pom.xml` y `src/`.
+
+## Pipeline CI/CD
+
+`calidad` → `test` → (`seguridad` ∥ `sonarqube`) → `docker` → (`deploy` ∥ `kubernetes`).
+Detalle de cada etapa y de la política de bloqueo en [docs/ep2-pipeline-cicd.md](docs/ep2-pipeline-cicd.md).
+
 ## Documentación de la API
 
 - Swagger UI: <http://localhost:8080/swagger-ui.html>
@@ -52,3 +68,4 @@ revisión, estructura de carpetas y versionado está en
 ## Documentación por evaluación
 
 - **EP1 — Flujo de trabajo DevOps (GitFlow + GitHub Actions):** [docs/ep1-flujo-devops.md](docs/ep1-flujo-devops.md)
+- **EP2 — Pipeline CI/CD (contenedores, pruebas, seguridad, despliegue y orquestación):** [docs/ep2-pipeline-cicd.md](docs/ep2-pipeline-cicd.md)

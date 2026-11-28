@@ -1,20 +1,20 @@
 name: CI Pagos
 
-# Acción básica de integración continua (EP1 - IE3/IE4):
-# se ejecuta en cada push a develop y en cada pull request hacia main.
+# EP1: push a develop y PR a main. EP2: se amplía a push/PR sobre main y develop
+# para validar también cada feature antes de integrarla.
 on:
   push:
-    branches: [develop]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-test:
-    name: Compilar y probar (Maven + JUnit)
+  calidad:
+    name: Calidad de código (Checkstyle, PMD, SpotBugs)
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
@@ -27,13 +27,301 @@ jobs:
           java-version: "25"
           cache: maven
 
-      - name: Compilar y ejecutar pruebas
-        run: mvn -B verify
+      - name: Checkstyle (convenciones)
+        run: mvn -B checkstyle:check
 
-      - name: Publicar reportes de pruebas
+      - name: PMD (code smells)
+        run: mvn -B pmd:check
+
+      - name: SpotBugs (bugs en el bytecode)
+        run: mvn -B compile spotbugs:check
+
+  test:
+    name: Pruebas y cobertura (JUnit, Cucumber, JaCoCo 100%)
+    needs: calidad
+    runs-on: ubuntu-24.04
+    outputs:
+      coverage_pct: ${{ steps.cobertura.outputs.coverage_pct }}
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Configurar Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Ejecutar pruebas y verificar cobertura
+        run: mvn -B verify -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip
+
+      - name: Calcular porcentaje de cobertura
+        id: cobertura
+        if: always()
+        run: |
+          if [ ! -f target/site/jacoco/jacoco.xml ]; then exit 0; fi
+          PCT=$(python3 -c "import xml.etree.ElementTree as E; r=E.parse('target/site/jacoco/jacoco.xml').getroot(); c=[x for x in r.findall('counter') if x.get('type')=='LINE'][0]; m,v=int(c.get('missed')),int(c.get('covered')); print(f'{v*100/(m+v):.2f}')")
+          echo "Cobertura de líneas: ${PCT}%"
+          echo "coverage_pct=${PCT}" >> "$GITHUB_OUTPUT"
+          echo "### Cobertura JaCoCo: ${PCT}%" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar reportes de pruebas y cobertura
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: reportes-pruebas
-          path: target/surefire-reports/
+          name: reportes-calidad
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+            target/cucumber/
           if-no-files-found: ignore
+
+  seguridad:
+    name: Seguridad de dependencias (Snyk)
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Configurar Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Verificar token de Snyk
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if [ -z "${SNYK_TOKEN}" ]; then
+            echo "::error::Falta el secret SNYK_TOKEN: el análisis de seguridad es obligatorio."
+            exit 1
+          fi
+
+      - name: Instalar Snyk CLI (binario oficial, sin scripts de npm)
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL https://static.snyk.io/cli/latest/snyk-linux -o /usr/local/bin/snyk
+          chmod +x /usr/local/bin/snyk
+          snyk --version
+
+      - name: Snyk - vulnerabilidades en dependencias (bloquea en severidad alta o crítica)
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: snyk test --file=pom.xml --severity-threshold=high
+
+  sonarqube:
+    name: Quality Gate (SonarCloud)
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar código (historial completo para Sonar)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Verificar token de SonarCloud
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "${SONAR_TOKEN}" ]; then
+            echo "::error::Falta el secret SONAR_TOKEN: el Quality Gate es obligatorio."
+            exit 1
+          fi
+
+      # Plan gratuito de SonarCloud: solo analiza la rama principal y los Pull Requests.
+      # El código llega a develop siempre por PR (ya validado por este Quality Gate),
+      # por eso en un push directo a develop el análisis se omite.
+      - name: Omitir análisis en push a ramas distintas de main
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        run: echo "::notice::Quality Gate ya validado en el Pull Request que integró este cambio (plan gratuito de SonarCloud)."
+
+      - name: Pruebas, cobertura y análisis (espera el Quality Gate)
+        if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'mariana-fuentesg' }}
+          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'Mariana-FuentesG_DEVOPSS' }}
+          -Dsonar.qualitygate.wait=true
+          -Dsonar.qualitygate.timeout=300
+
+  docker:
+    name: Construir imagen Docker y escanear (Trivy)
+    needs: [seguridad, sonarqube]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Construir imagen (tag = SHA del commit)
+        run: |
+          docker build \
+            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
+            --label org.opencontainers.image.revision=${{ github.sha }} \
+            --label org.opencontainers.image.version=${{ github.ref_name }} \
+            -t pagos-svc:${{ github.sha }} .
+
+      - name: Verificar imagen (usuario no root, tamaño y HEALTHCHECK)
+        run: |
+          USER_IMG="$(docker inspect --format '{{.Config.User}}' pagos-svc:${{ github.sha }})"
+          echo "Usuario de la imagen: ${USER_IMG}"
+          test "${USER_IMG}" = "10001:10001"
+          docker inspect --format '{{json .Config.Healthcheck}}' pagos-svc:${{ github.sha }}
+          docker image ls pagos-svc
+
+      - name: Trivy - vulnerabilidades de la imagen (bloquea CRITICAL/HIGH con parche)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.58.1 image \
+            --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --no-progress \
+            pagos-svc:${{ github.sha }}
+
+      - name: Prueba de humo del contenedor
+        run: |
+          docker run -d --name pagos-smoke -p 8080:8080 pagos-svc:${{ github.sha }}
+          for i in $(seq 1 30); do
+            STATUS="$(docker inspect --format '{{.State.Health.Status}}' pagos-smoke)"
+            echo "Estado: ${STATUS}"
+            if [ "${STATUS}" = "healthy" ]; then
+              curl -sf http://localhost:8080/api/pagos
+              exit 0
+            fi
+            sleep 5
+          done
+          docker logs pagos-smoke
+          exit 1
+
+      - name: Detener contenedor
+        if: always()
+        run: docker rm -f pagos-smoke || true
+
+  deploy:
+    name: Despliegue automático (Docker Swarm, 2 réplicas)
+    needs: docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Construir imagen versionada con el SHA del commit
+        run: |
+          docker build \
+            --label org.opencontainers.image.revision=${{ github.sha }} \
+            -t pagos-svc:${{ github.sha }} .
+
+      - name: Inicializar Docker Swarm (entorno cloud simulado)
+        run: docker swarm init
+
+      - name: Desplegar stack con docker-compose.yml
+        run: docker stack deploy --compose-file docker-compose.yml pagos
+
+      - name: Esperar 2/2 réplicas sanas
+        run: |
+          for i in $(seq 1 36); do
+            REPLICAS="$(docker service ls --filter name=pagos_pagos-svc --format '{{.Replicas}}')"
+            HEALTHY="$(docker ps --filter label=com.docker.swarm.service.name=pagos_pagos-svc --filter health=healthy -q | wc -l)"
+            echo "Réplicas: ${REPLICAS} | sanas: ${HEALTHY}"
+            if [ "${REPLICAS}" = "2/2" ] && [ "${HEALTHY}" -eq 2 ]; then exit 0; fi
+            sleep 5
+          done
+          docker service ps --no-trunc pagos_pagos-svc
+          docker service logs --tail 100 pagos_pagos-svc || true
+          exit 1
+
+      - name: Verificación post-despliegue (API y health en cada réplica)
+        timeout-minutes: 3
+        run: |
+          OK=0
+          for C in $(docker ps -q --filter label=com.docker.swarm.service.name=pagos_pagos-svc); do
+            echo "Réplica ${C}:"
+            docker exec "${C}" wget -q -T 10 -O - http://127.0.0.1:8080/actuator/health | tee /tmp/health.json
+            echo
+            grep -q '"status":"UP"' /tmp/health.json && OK=$((OK + 1))
+          done
+          C="$(docker ps -q --filter label=com.docker.swarm.service.name=pagos_pagos-svc | head -n 1)"
+          docker exec "${C}" wget -q -T 10 -O - \
+            --header 'Content-Type: application/json' \
+            --post-data '{"nombre":"pago-smoke","orden":"ORD-1","monto":15000,"estado":"PENDIENTE"}' \
+            http://127.0.0.1:8080/api/pagos
+          echo
+          docker exec "${C}" wget -q -T 10 -O - http://127.0.0.1:8080/api/pagos
+          echo
+          echo "Réplicas con health UP: ${OK}"
+          test "${OK}" -eq 2
+
+      - name: Trazabilidad del despliegue
+        run: |
+          {
+            echo "### Despliegue simulado (Docker Swarm)"
+            echo "- **Commit:** \`${GITHUB_SHA}\`"
+            echo "- **Imagen:** \`pagos-svc:${IMAGE_TAG}\`"
+            echo "- **Revisión en la imagen:** \`$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' pagos-svc:${IMAGE_TAG})\`"
+            echo "- **Ejecución:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo '```'
+            docker service ps pagos_pagos-svc
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          docker service ls
+
+      - name: Detener entorno simulado
+        if: always()
+        run: docker stack rm pagos || true
+
+  kubernetes:
+    name: Orquestación en Kubernetes (kind)
+    needs: docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Construir imagen
+        run: docker build -t pagos-svc:${{ github.sha }} .
+
+      - name: Crear clúster Kubernetes efímero (kind)
+        run: |
+          kind version   # kind y kubectl vienen preinstalados en el runner ubuntu-24.04
+          kind create cluster --name pagos --wait 120s
+          kubectl cluster-info
+
+      - name: Cargar imagen y aplicar manifiestos k8s/
+        run: |
+          kind load docker-image pagos-svc:${{ github.sha }} --name pagos
+          sed "s|image: pagos-svc:local|image: pagos-svc:${{ github.sha }}|" k8s/deployment.yaml | kubectl apply -f -
+          kubectl apply -f k8s/service.yaml -f k8s/hpa.yaml
+          kubectl rollout status deployment/pagos-svc --timeout=300s
+          kubectl get deploy,pods,svc,hpa -o wide
+
+      - name: Probar el Service y la auto-reparación
+        run: |
+          kubectl port-forward svc/pagos-svc 8080:8080 >/tmp/pf.log 2>&1 &
+          sleep 5
+          curl -sf http://localhost:8080/actuator/health
+          POD="$(kubectl get pods -l app=pagos-svc -o jsonpath='{.items[0].metadata.name}')"
+          echo "Eliminando ${POD} para comprobar que Kubernetes lo recrea..."
+          kubectl delete pod "${POD}" --wait=false
+          kubectl rollout status deployment/pagos-svc --timeout=180s
+          kubectl wait --for=condition=Ready pod -l app=pagos-svc --timeout=180s
+          kubectl get pods -l app=pagos-svc
+
+      - name: Diagnóstico
+        if: failure()
+        run: |
+          kubectl describe pods -l app=pagos-svc || true
+          kubectl logs -l app=pagos-svc --tail=100 || true

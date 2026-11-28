@@ -1,0 +1,23 @@
+# Dependabot (EP2 - IE3): revisa semanalmente dependencias Maven, imágenes Docker
+# y acciones de GitHub, y abre Pull Requests hacia develop con las actualizaciones.
+version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels: ["dependencias"]
+  - package-ecosystem: "docker"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencias"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencias"]
