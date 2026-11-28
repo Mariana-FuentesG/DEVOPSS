@@ -14,7 +14,8 @@ RUN for attempt in 1 2 3; do \
     done; \
     exit 1
 COPY src ./src
-RUN mvn -B -q package -DskipTests
+# Los controles de calidad ya corrieron en el pipeline (jobs calidad y test)
+RUN mvn -B -q package -DskipTests -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip -Djacoco.skip
 
 # ---- Etapa 2: runtime mínimo ----
 FROM eclipse-temurin:25-jre-alpine
