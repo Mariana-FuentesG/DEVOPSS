@@ -2,6 +2,15 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.2.0] - 2026-11-28
+
+### Agregado
+- Imagen Docker multi-stage, no root y con HEALTHCHECK; Spring Boot Actuator (PR #10).
+- Análisis estático (Checkstyle, PMD, SpotBugs) y cobertura JaCoCo 100% en el pipeline (PR #11).
+- Despliegue automático en Docker Swarm y orquestación en Kubernetes con kind (PR #12).
+- Dependabot, Snyk, SonarCloud y Trivy con bloqueo del pipeline; política `.snyk` (PR #13, #15).
+- Documentación de la EP2 (PR #16).
+
 ## [1.1.0] - 2026-11-28
 
 ### Agregado
