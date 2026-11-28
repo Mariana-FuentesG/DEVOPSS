@@ -1,12 +1,12 @@
 name: CI Pagos
 
-# Acción básica de integración continua (EP1 - IE3/IE4):
-# se ejecuta en cada push a develop y en cada pull request hacia main.
+# EP1: push a develop y PR a main. EP2: se amplía a push/PR sobre main y develop
+# para validar también cada feature antes de integrarla.
 on:
   push:
-    branches: [develop]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
