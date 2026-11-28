@@ -138,7 +138,15 @@ jobs:
             exit 1
           fi
 
+      # Plan gratuito de SonarCloud: solo analiza la rama principal y los Pull Requests.
+      # El código llega a develop siempre por PR (ya validado por este Quality Gate),
+      # por eso en un push directo a develop el análisis se omite.
+      - name: Omitir análisis en push a ramas distintas de main
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+        run: echo "::notice::Quality Gate ya validado en el Pull Request que integró este cambio (plan gratuito de SonarCloud)."
+
       - name: Pruebas, cobertura y análisis (espera el Quality Gate)
+        if: github.event_name != 'push' || github.ref == 'refs/heads/main'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
