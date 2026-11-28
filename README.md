@@ -31,3 +31,13 @@ mvn verify                   # compila y ejecuta las pruebas
 - Swagger UI: <http://localhost:8080/swagger-ui.html>
 - OpenAPI (JSON): <http://localhost:8080/v3/api-docs>
 - Redoc: <http://localhost:8080/redoc.html>
+
+## Pruebas
+
+- **Unitarias (JUnit 5 + Mockito):** `PagoServiceTest`, `PagoControllerTest`, `OpenApiConfigTest`.
+- **Comportamiento (BDD con Cucumber):** escenarios en `src/test/resources/cucumber/pagos.feature`,
+  ejecutados contra la API levantada en un puerto aleatorio. Reporte HTML en `target/cucumber/cucumber.html`.
+
+```bash
+mvn verify
+```
