@@ -171,16 +171,26 @@ jobs:
           docker service logs --tail 100 pagos_pagos-svc || true
           exit 1
 
-      - name: Verificación post-despliegue (API y health)
+      - name: Verificación post-despliegue (API y health en cada réplica)
+        timeout-minutes: 3
         run: |
-          for i in $(seq 1 12); do
-            if curl -sf http://localhost:8080/actuator/health | grep -q '"status":"UP"'; then break; fi
-            sleep 5
+          OK=0
+          for C in $(docker ps -q --filter label=com.docker.swarm.service.name=pagos_pagos-svc); do
+            echo "Réplica ${C}:"
+            docker exec "${C}" wget -q -T 10 -O - http://127.0.0.1:8080/actuator/health | tee /tmp/health.json
+            echo
+            grep -q '"status":"UP"' /tmp/health.json && OK=$((OK + 1))
           done
-          curl -sf http://localhost:8080/actuator/health
-          curl -sf -X POST http://localhost:8080/api/pagos -H 'Content-Type: application/json' \
-            -d '{"nombre":"pago-smoke","orden":"ORD-1","monto":15000,"estado":"PENDIENTE"}'
-          curl -sf http://localhost:8080/api/pagos
+          C="$(docker ps -q --filter label=com.docker.swarm.service.name=pagos_pagos-svc | head -n 1)"
+          docker exec "${C}" wget -q -T 10 -O - \
+            --header 'Content-Type: application/json' \
+            --post-data '{"nombre":"pago-smoke","orden":"ORD-1","monto":15000,"estado":"PENDIENTE"}' \
+            http://127.0.0.1:8080/api/pagos
+          echo
+          docker exec "${C}" wget -q -T 10 -O - http://127.0.0.1:8080/api/pagos
+          echo
+          echo "Réplicas con health UP: ${OK}"
+          test "${OK}" -eq 2
 
       - name: Trazabilidad del despliegue
         run: |
