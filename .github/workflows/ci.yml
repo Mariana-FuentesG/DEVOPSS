@@ -94,6 +94,10 @@ jobs:
           context: .
           load: true
           tags: pagos-svc:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.ref_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -101,7 +105,7 @@ jobs:
         run: |
           USER_IMG="$(docker inspect --format '{{.Config.User}}' pagos-svc:${{ github.sha }})"
           echo "Usuario de la imagen: ${USER_IMG}"
-          test "${USER_IMG}" = "app"
+          test "${USER_IMG}" = "10001:10001"
           docker inspect --format '{{json .Config.Healthcheck}}' pagos-svc:${{ github.sha }}
           docker image ls pagos-svc
 
@@ -123,3 +127,136 @@ jobs:
       - name: Detener contenedor
         if: always()
         run: docker rm -f pagos-smoke || true
+
+  deploy:
+    name: Despliegue automático (Docker Swarm, 2 réplicas)
+    needs: docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Construir imagen versionada con el SHA del commit
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: pagos-svc:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+
+      - name: Inicializar Docker Swarm (entorno cloud simulado)
+        run: docker swarm init
+
+      - name: Desplegar stack con docker-compose.yml
+        run: docker stack deploy --compose-file docker-compose.yml pagos
+
+      - name: Esperar 2/2 réplicas sanas
+        run: |
+          for i in $(seq 1 36); do
+            REPLICAS="$(docker service ls --filter name=pagos_pagos-svc --format '{{.Replicas}}')"
+            HEALTHY="$(docker ps --filter label=com.docker.swarm.service.name=pagos_pagos-svc --filter health=healthy -q | wc -l)"
+            echo "Réplicas: ${REPLICAS} | sanas: ${HEALTHY}"
+            if [ "${REPLICAS}" = "2/2" ] && [ "${HEALTHY}" -eq 2 ]; then exit 0; fi
+            sleep 5
+          done
+          docker service ps --no-trunc pagos_pagos-svc
+          docker service logs --tail 100 pagos_pagos-svc || true
+          exit 1
+
+      - name: Verificación post-despliegue (API y health en cada réplica)
+        timeout-minutes: 3
+        run: |
+          OK=0
+          for C in $(docker ps -q --filter label=com.docker.swarm.service.name=pagos_pagos-svc); do
+            echo "Réplica ${C}:"
+            docker exec "${C}" wget -q -T 10 -O - http://127.0.0.1:8080/actuator/health | tee /tmp/health.json
+            echo
+            grep -q '"status":"UP"' /tmp/health.json && OK=$((OK + 1))
+          done
+          C="$(docker ps -q --filter label=com.docker.swarm.service.name=pagos_pagos-svc | head -n 1)"
+          docker exec "${C}" wget -q -T 10 -O - \
+            --header 'Content-Type: application/json' \
+            --post-data '{"nombre":"pago-smoke","orden":"ORD-1","monto":15000,"estado":"PENDIENTE"}' \
+            http://127.0.0.1:8080/api/pagos
+          echo
+          docker exec "${C}" wget -q -T 10 -O - http://127.0.0.1:8080/api/pagos
+          echo
+          echo "Réplicas con health UP: ${OK}"
+          test "${OK}" -eq 2
+
+      - name: Trazabilidad del despliegue
+        run: |
+          {
+            echo "### Despliegue simulado (Docker Swarm)"
+            echo "- **Commit:** \`${GITHUB_SHA}\`"
+            echo "- **Imagen:** \`pagos-svc:${IMAGE_TAG}\`"
+            echo "- **Revisión en la imagen:** \`$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' pagos-svc:${IMAGE_TAG})\`"
+            echo "- **Ejecución:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo '```'
+            docker service ps pagos_pagos-svc
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          docker service ls
+
+      - name: Detener entorno simulado
+        if: always()
+        run: docker stack rm pagos || true
+
+  kubernetes:
+    name: Orquestación en Kubernetes (kind)
+    needs: docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Construir imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: pagos-svc:${{ github.sha }}
+          cache-from: type=gha
+
+      - name: Crear clúster Kubernetes efímero (kind)
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: pagos
+
+      - name: Cargar imagen y aplicar manifiestos k8s/
+        run: |
+          kind load docker-image pagos-svc:${{ github.sha }} --name pagos
+          sed "s|image: pagos-svc:local|image: pagos-svc:${{ github.sha }}|" k8s/deployment.yaml | kubectl apply -f -
+          kubectl apply -f k8s/service.yaml -f k8s/hpa.yaml
+          kubectl rollout status deployment/pagos-svc --timeout=300s
+          kubectl get deploy,pods,svc,hpa -o wide
+
+      - name: Probar el Service y la auto-reparación
+        run: |
+          kubectl port-forward svc/pagos-svc 8080:8080 >/tmp/pf.log 2>&1 &
+          sleep 5
+          curl -sf http://localhost:8080/actuator/health
+          POD="$(kubectl get pods -l app=pagos-svc -o jsonpath='{.items[0].metadata.name}')"
+          echo "Eliminando ${POD} para comprobar que Kubernetes lo recrea..."
+          kubectl delete pod "${POD}" --wait=false
+          kubectl rollout status deployment/pagos-svc --timeout=180s
+          kubectl wait --for=condition=Ready pod -l app=pagos-svc --timeout=180s
+          kubectl get pods -l app=pagos-svc
+
+      - name: Diagnóstico
+        if: failure()
+        run: |
+          kubectl describe pods -l app=pagos-svc || true
+          kubectl logs -l app=pagos-svc --tail=100 || true
