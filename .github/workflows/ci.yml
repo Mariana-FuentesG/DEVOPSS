@@ -101,10 +101,16 @@ jobs:
             exit 1
           fi
 
+      - name: Instalar Snyk CLI (binario oficial, sin scripts de npm)
+        run: |
+          curl -sSfL https://static.snyk.io/cli/latest/snyk-linux -o /usr/local/bin/snyk
+          chmod +x /usr/local/bin/snyk
+          snyk --version
+
       - name: Snyk - vulnerabilidades en dependencias (bloquea en severidad alta o crítica)
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        run: npx --yes snyk@latest test --file=pom.xml --severity-threshold=high
+        run: snyk test --file=pom.xml --severity-threshold=high
 
   sonarqube:
     name: Quality Gate (SonarCloud)
@@ -176,13 +182,11 @@ jobs:
           docker image ls pagos-svc
 
       - name: Trivy - vulnerabilidades de la imagen (bloquea CRITICAL/HIGH con parche)
-        uses: aquasecurity/trivy-action@0.33.1
-        with:
-          image-ref: pagos-svc:${{ github.sha }}
-          format: table
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: "1"
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.58.1 image \
+            --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --no-progress \
+            pagos-svc:${{ github.sha }}
 
       - name: Prueba de humo del contenedor
         run: |
