@@ -1,0 +1,15 @@
+# Compilación Maven
+target/
+*.class
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+
+# Secretos y configuración local (nunca se versionan)
+.env
+.env.*
+secrets.txt
+*.pem
+*.key

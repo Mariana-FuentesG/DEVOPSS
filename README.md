@@ -1,0 +1,27 @@
+# Pagos — Microservicio de pagos (TicketWave)
+
+Microservicio REST en **Spring Boot** que gestiona los pagos de la plataforma TicketWave
+(crear, listar, consultar, actualizar y eliminar pagos). Es la base del pipeline DevOps
+que se construye durante el semestre en **DOY0101 Ingeniería DevOps**.
+
+## Requisitos
+
+- Java 25 (Temurin)
+- Maven 3.9+
+
+## Ejecutar localmente
+
+```bash
+mvn spring-boot:run          # levanta la API en http://localhost:8080
+mvn verify                   # compila y ejecuta las pruebas
+```
+
+## Endpoints
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/api/pagos` | Lista todos los pagos |
+| GET | `/api/pagos/{id}` | Obtiene un pago |
+| POST | `/api/pagos` | Crea un pago |
+| PUT | `/api/pagos/{id}` | Actualiza un pago |
+| DELETE | `/api/pagos/{id}` | Elimina un pago |
