@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.1.0] - 2026-11-28
+
+### Agregado
+- Documento de la EP1 con trazabilidad de Pull Requests y rol de GitHub Actions (PR #7).
+
 ## [1.0.1] - 2026-11-28
 
 ### Corregido
