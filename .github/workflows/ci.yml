@@ -77,9 +77,75 @@ jobs:
             target/cucumber/
           if-no-files-found: ignore
 
-  docker:
-    name: Construir imagen Docker
+  seguridad:
+    name: Seguridad de dependencias (Snyk)
     needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Configurar Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Verificar token de Snyk
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if [ -z "${SNYK_TOKEN}" ]; then
+            echo "::error::Falta el secret SNYK_TOKEN: el análisis de seguridad es obligatorio."
+            exit 1
+          fi
+
+      - name: Snyk - vulnerabilidades en dependencias (bloquea en severidad alta o crítica)
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: npx --yes snyk@latest test --file=pom.xml --severity-threshold=high
+
+  sonarqube:
+    name: Quality Gate (SonarCloud)
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar código (historial completo para Sonar)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Verificar token de SonarCloud
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "${SONAR_TOKEN}" ]; then
+            echo "::error::Falta el secret SONAR_TOKEN: el Quality Gate es obligatorio."
+            exit 1
+          fi
+
+      - name: Pruebas, cobertura y análisis (espera el Quality Gate)
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'mariana-fuentesg' }}
+          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'Mariana-FuentesG_DEVOPSS' }}
+          -Dsonar.qualitygate.wait=true
+          -Dsonar.qualitygate.timeout=300
+
+  docker:
+    name: Construir imagen Docker y escanear (Trivy)
+    needs: [seguridad, sonarqube]
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
@@ -108,6 +174,15 @@ jobs:
           test "${USER_IMG}" = "10001:10001"
           docker inspect --format '{{json .Config.Healthcheck}}' pagos-svc:${{ github.sha }}
           docker image ls pagos-svc
+
+      - name: Trivy - vulnerabilidades de la imagen (bloquea CRITICAL/HIGH con parche)
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          image-ref: pagos-svc:${{ github.sha }}
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
 
       - name: Prueba de humo del contenedor
         run: |
