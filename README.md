@@ -48,3 +48,7 @@ El proyecto usa **GitFlow** (`main`, `develop`, `feature/*`, `release/*`, `hotfi
 La guía completa con naming de ramas, Conventional Commits, flujos de merge, estrategia de
 revisión, estructura de carpetas y versionado está en
 [docs/guia-buenas-practicas.md](docs/guia-buenas-practicas.md).
+
+## Documentación por evaluación
+
+- **EP1 — Flujo de trabajo DevOps (GitFlow + GitHub Actions):** [docs/ep1-flujo-devops.md](docs/ep1-flujo-devops.md)
