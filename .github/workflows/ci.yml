@@ -375,7 +375,10 @@ jobs:
 
       - name: Verificar credenciales del AWS Learner Lab
         run: |
-          if ! aws sts get-caller-identity --query Arn --output text; then
+          # get-caller-identity responde incluso con credenciales canceladas (voc-cancel-cred),
+          # por eso se prueba además un permiso real sobre el clúster.
+          if ! aws sts get-caller-identity --query Arn --output text \
+             || ! aws eks describe-cluster --name "${EKS_CLUSTER}" --query cluster.status --output text; then
             echo "::error::Credenciales de AWS vencidas o ausentes. Inicia el Learner Lab y actualiza AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY y AWS_SESSION_TOKEN."
             exit 1
           fi
