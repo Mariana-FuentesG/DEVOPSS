@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.3.3] - 2026-11-29
+
+### Documentación
+- Evidencias de la EP3 (21 capturas), protección de ramas y decisión basada en monitoreo (PR #43).
+
 ## [1.3.2] - 2026-11-29
 
 ### Corregido
