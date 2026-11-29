@@ -39,7 +39,7 @@ sobre `/actuator/health`. El `.dockerignore` deja fuera del contexto todo lo que
 
 ## Pipeline CI/CD
 
-`calidad` → `test` → (`seguridad` ∥ `sonarqube`) → `docker` → (`deploy` ∥ `kubernetes`).
+(`auditoria` ∥ `calidad` → `test` → `seguridad` ∥ `sonarqube`) → `docker` → (`deploy` ∥ `kubernetes` ∥ `deploy-eks` en AWS).
 Detalle de cada etapa y de la política de bloqueo en [docs/ep2-pipeline-cicd.md](docs/ep2-pipeline-cicd.md).
 
 ## Documentación de la API
@@ -69,3 +69,4 @@ revisión, estructura de carpetas y versionado está en
 
 - **EP1 — Flujo de trabajo DevOps (GitFlow + GitHub Actions):** [docs/ep1-flujo-devops.md](docs/ep1-flujo-devops.md)
 - **EP2 — Pipeline CI/CD (contenedores, pruebas, seguridad, despliegue y orquestación):** [docs/ep2-pipeline-cicd.md](docs/ep2-pipeline-cicd.md)
+- **EP3 — Observabilidad en AWS (EKS, Istio, Kiali, CloudWatch) y cumplimiento:** [docs/ep3-observabilidad-cumplimiento.md](docs/ep3-observabilidad-cumplimiento.md)
