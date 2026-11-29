@@ -383,29 +383,7 @@ jobs:
         run: scripts/setup-cloudwatch.sh
 
       - name: Verificación post-despliegue y tráfico de prueba
-        id: smoke
-        run: |
-          HOST=""
-          for i in $(seq 1 40); do
-            HOST=$(kubectl get svc pagos-svc-public -n pagos -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
-            [ -n "${HOST}" ] && break
-            sleep 10
-          done
-          echo "URL pública: http://${HOST}"
-          echo "APP_URL=http://${HOST}" >> "$GITHUB_ENV"
-          OK=0
-          for i in $(seq 1 40); do
-            if curl -sf -m 10 "http://${HOST}/actuator/health" | grep -q '"status":"UP"'; then OK=1; break; fi
-            sleep 15
-          done
-          echo "SMOKE_OK=${OK}" >> "$GITHUB_ENV"
-          test "${OK}" = "1"
-          for i in $(seq 1 30); do
-            curl -s -m 10 -o /dev/null "http://${HOST}/api/pagos"
-            curl -s -m 10 -o /dev/null -X POST "http://${HOST}/api/pagos" -H 'Content-Type: application/json' \
-              -d '{"nombre":"pago-'${i}'","orden":"ORD-'${i}'","monto":1000,"estado":"PENDIENTE"}'
-            curl -s -m 10 -o /dev/null "http://${HOST}/api/pagos/999999"
-          done
+        run: scripts/verificar-eks.sh
 
       - name: Publicar métricas del pipeline en CloudWatch
         if: always() && env.DEPLOY_START != ''
@@ -430,7 +408,7 @@ jobs:
             echo "| Tiempo de despliegue | ${DURATION} s |"
             echo "| Cobertura de pruebas | ${COVERAGE:-n/a} % |"
             echo "| Microservicio | ${APP_URL:-n/a} |"
-            echo "| Kiali | http://${KIALI}:20001 |"
-            echo "| Grafana | http://${GRAFANA}:3000 |"
+            echo "| Kiali (puerto 20001) | ${KIALI:-n/a} |"
+            echo "| Grafana (puerto 3000) | ${GRAFANA:-n/a} |"
             echo "| Dashboard CloudWatch | https://${AWS_REGION}.console.aws.amazon.com/cloudwatch/home?region=${AWS_REGION}#dashboards/dashboard/pagos-observabilidad |"
           } >> "$GITHUB_STEP_SUMMARY"
