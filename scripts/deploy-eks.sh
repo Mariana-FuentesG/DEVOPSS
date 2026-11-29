@@ -12,7 +12,24 @@ ISTIO_ADDONS="https://raw.githubusercontent.com/istio/istio/release-${ISTIO_VERS
 
 echo "==> kubeconfig del clúster ${CLUSTER}"
 aws eks update-kubeconfig --name "${CLUSTER}" --region "${AWS_REGION}"
+
+# Learner Lab: si el node group reemplazó instancias mientras el Lab estaba detenido,
+# esas instancias no logran registrarse (todo está denegado fuera de sesión).
+# Se reemplazan y se espera a que haya nodos Ready antes de desplegar.
+listos() { kubectl get nodes --no-headers 2>/dev/null | grep -c " Ready" || true; }
+if [ "$(listos)" -lt 1 ]; then
+  echo "==> Sin nodos Ready: reemplazando instancias del node group"
+  IDS=$(aws ec2 describe-instances \
+    --filters "Name=tag:eks:cluster-name,Values=${CLUSTER}" "Name=instance-state-name,Values=running,stopped" \
+    --query "Reservations[].Instances[].InstanceId" --output text)
+  [ -n "${IDS}" ] && aws ec2 terminate-instances --instance-ids ${IDS} >/dev/null
+  for i in $(seq 1 60); do
+    [ "$(listos)" -ge 1 ] && break
+    echo "Esperando nodos... (${i})"; sleep 15
+  done
+fi
 kubectl get nodes -o wide
+[ "$(listos)" -ge 1 ] || { echo "::error::El clúster no tiene nodos Ready"; exit 1; }
 
 echo "==> metrics-server (requerido por el HPA)"
 kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml

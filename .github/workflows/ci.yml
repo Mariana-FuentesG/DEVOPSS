@@ -175,7 +175,7 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
-          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.1.0.4751:sonar
           -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'mariana-fuentesg' }}
           -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'Mariana-FuentesG_DEVOPSS' }}

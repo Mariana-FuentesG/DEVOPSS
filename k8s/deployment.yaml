@@ -27,6 +27,9 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/path: "/actuator/prometheus"
         prometheus.io/port: "8080"
+        # El add-on de CloudWatch inyecta un agente OpenTelemetry (Application Signals) que en el
+        # Learner Lab no puede exportar trazas (HTTP 500 en /v1/traces). Se desactiva por workload.
+        instrumentation.opentelemetry.io/inject-java: "false"
     spec:
       securityContext:
         runAsNonRoot: true
