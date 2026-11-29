@@ -1,0 +1,41 @@
+{
+  "widgets": [
+    { "type": "text", "x": 0, "y": 0, "width": 24, "height": 2,
+      "properties": { "markdown": "# Pagos (TicketWave) — Observabilidad CI/CD y ejecución en EKS\nMétricas del pipeline (GitHub Actions) y del microservicio en el clúster **__CLUSTER__** · namespace **pagos**" } },
+
+    { "type": "metric", "x": 0, "y": 2, "width": 6, "height": 6,
+      "properties": { "title": "Tiempo de despliegue (s)", "view": "timeSeries", "region": "__REGION__", "stat": "Maximum", "period": 300,
+        "metrics": [ [ "Pagos/CICD", "DeployDurationSeconds", "Service", "pagos-svc" ] ] } },
+    { "type": "metric", "x": 6, "y": 2, "width": 6, "height": 6,
+      "properties": { "title": "Cobertura de pruebas (%)", "view": "singleValue", "region": "__REGION__", "stat": "Maximum", "period": 86400,
+        "metrics": [ [ "Pagos/CICD", "TestCoveragePercent", "Service", "pagos-svc" ] ] } },
+    { "type": "metric", "x": 12, "y": 2, "width": 6, "height": 6,
+      "properties": { "title": "Despliegues exitosos", "view": "timeSeries", "region": "__REGION__", "stat": "Sum", "period": 3600,
+        "metrics": [ [ "Pagos/CICD", "DeploymentSucceeded", "Service", "pagos-svc" ] ] } },
+    { "type": "metric", "x": 18, "y": 2, "width": 6, "height": 6,
+      "properties": { "title": "Disponibilidad (pods en ejecución / prueba post-despliegue)", "view": "timeSeries", "region": "__REGION__", "period": 60,
+        "metrics": [
+          [ "ContainerInsights", "service_number_of_running_pods", "ClusterName", "__CLUSTER__", "Namespace", "pagos", "Service", "pagos-svc", { "stat": "Minimum", "label": "Pods en ejecución" } ],
+          [ "Pagos/CICD", "SmokeTestOK", "Service", "pagos-svc", { "stat": "Minimum", "label": "Smoke test OK (1 = disponible)" } ]
+        ],
+        "annotations": { "horizontal": [ { "label": "Mínimo esperado", "value": 1 } ] } } },
+
+    { "type": "metric", "x": 0, "y": 8, "width": 8, "height": 6,
+      "properties": { "title": "Uso de CPU (%)", "view": "timeSeries", "region": "__REGION__", "stat": "Average", "period": 60,
+        "metrics": [ [ "ContainerInsights", "pod_cpu_utilization", "PodName", "pagos-svc", "Namespace", "pagos", "ClusterName", "__CLUSTER__" ] ] } },
+    { "type": "metric", "x": 8, "y": 8, "width": 8, "height": 6,
+      "properties": { "title": "Uso de memoria (%)", "view": "timeSeries", "region": "__REGION__", "stat": "Average", "period": 60,
+        "metrics": [ [ "ContainerInsights", "pod_memory_utilization", "PodName", "pagos-svc", "Namespace", "pagos", "ClusterName", "__CLUSTER__" ] ] } },
+    { "type": "metric", "x": 16, "y": 8, "width": 8, "height": 6,
+      "properties": { "title": "Errores registrados y reinicios", "view": "timeSeries", "region": "__REGION__", "period": 300,
+        "metrics": [
+          [ "Pagos/App", "ErroresAplicacion", { "stat": "Sum", "label": "Líneas ERROR en logs" } ],
+          [ "Pagos/App", "RespuestasHttp5xx", { "stat": "Sum", "label": "Respuestas HTTP 5xx (Istio)" } ],
+          [ "ContainerInsights", "pod_number_of_container_restarts", "PodName", "pagos-svc", "Namespace", "pagos", "ClusterName", "__CLUSTER__", { "stat": "Maximum", "label": "Reinicios de contenedores" } ]
+        ] } },
+
+    { "type": "log", "x": 0, "y": 14, "width": 24, "height": 6,
+      "properties": { "title": "Logs del microservicio (CloudWatch Logs)", "region": "__REGION__", "view": "table",
+        "query": "SOURCE '/aws/containerinsights/__CLUSTER__/application' | fields @timestamp, kubernetes.pod_name, kubernetes.container_name, log | filter kubernetes.namespace_name = 'pagos' | sort @timestamp desc | limit 50" } }
+  ]
+}

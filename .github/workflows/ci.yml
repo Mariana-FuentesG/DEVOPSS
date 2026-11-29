@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+env:
+  AWS_REGION: us-east-1
+  EKS_CLUSTER: pagos-eks
+
 jobs:
   calidad:
     name: Calidad de código (Checkstyle, PMD, SpotBugs)
@@ -141,12 +145,12 @@ jobs:
       # Plan gratuito de SonarCloud: solo analiza la rama principal y los Pull Requests.
       # El código llega a develop siempre por PR (ya validado por este Quality Gate),
       # por eso en un push directo a develop el análisis se omite.
-      - name: Omitir análisis en push a ramas distintas de main
-        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+      - name: Omitir análisis fuera de PR y main
+        if: github.event_name != 'pull_request' && github.ref != 'refs/heads/main'
         run: echo "::notice::Quality Gate ya validado en el Pull Request que integró este cambio (plan gratuito de SonarCloud)."
 
       - name: Pruebas, cobertura y análisis (espera el Quality Gate)
-        if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
@@ -325,3 +329,86 @@ jobs:
         run: |
           kubectl describe pods -l app=pagos-svc || true
           kubectl logs -l app=pagos-svc --tail=100 || true
+
+  deploy-eks:
+    name: Despliegue en AWS EKS + observabilidad (Istio, Kiali, CloudWatch)
+    # Producción en la nube: solo desde main (o manual). Requiere el Learner Lab activo.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs: [test, docker]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-eks
+      cancel-in-progress: false
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      AWS_DEFAULT_REGION: us-east-1
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Registrar inicio del despliegue
+        run: echo "DEPLOY_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Verificar credenciales del AWS Learner Lab
+        run: |
+          if ! aws sts get-caller-identity --query Arn --output text; then
+            echo "::error::Credenciales de AWS vencidas o ausentes. Inicia el Learner Lab y actualiza AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY y AWS_SESSION_TOKEN."
+            exit 1
+          fi
+
+      - name: Publicar imagen en Amazon ECR (tag = SHA del commit)
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          REGISTRY="${ACCOUNT}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+          aws ecr describe-repositories --repository-names pagos-svc >/dev/null 2>&1 \
+            || aws ecr create-repository --repository-name pagos-svc --image-scanning-configuration scanOnPush=true >/dev/null
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REGISTRY}"
+          docker build \
+            --label org.opencontainers.image.revision=${{ github.sha }} \
+            -t "${REGISTRY}/pagos-svc:${{ github.sha }}" .
+          docker push "${REGISTRY}/pagos-svc:${{ github.sha }}"
+          echo "IMAGE=${REGISTRY}/pagos-svc:${{ github.sha }}" >> "$GITHUB_ENV"
+
+      - name: Desplegar en EKS (Istio, Prometheus, Kiali, Grafana y microservicio)
+        env:
+          CLUSTER: ${{ env.EKS_CLUSTER }}
+        run: scripts/deploy-eks.sh
+
+      - name: Configurar CloudWatch (Container Insights, filtros, alarmas y dashboard)
+        env:
+          CLUSTER: ${{ env.EKS_CLUSTER }}
+        run: scripts/setup-cloudwatch.sh
+
+      - name: Verificación post-despliegue y tráfico de prueba
+        run: scripts/verificar-eks.sh
+
+      - name: Publicar métricas del pipeline en CloudWatch
+        if: always() && env.DEPLOY_START != ''
+        run: |
+          DURATION=$(( $(date +%s) - DEPLOY_START ))
+          COVERAGE="${{ needs.test.outputs.coverage_pct }}"
+          OK="${SMOKE_OK:-0}"
+          SUCCESS=$([ "${{ job.status }}" = "success" ] && echo 1 || echo 0)
+          aws cloudwatch put-metric-data --namespace Pagos/CICD --metric-data \
+            "MetricName=DeployDurationSeconds,Dimensions=[{Name=Service,Value=pagos-svc}],Value=${DURATION},Unit=Seconds" \
+            "MetricName=TestCoveragePercent,Dimensions=[{Name=Service,Value=pagos-svc}],Value=${COVERAGE:-0},Unit=Percent" \
+            "MetricName=SmokeTestOK,Dimensions=[{Name=Service,Value=pagos-svc}],Value=${OK},Unit=Count" \
+            "MetricName=DeploymentSucceeded,Dimensions=[{Name=Service,Value=pagos-svc}],Value=${SUCCESS},Unit=Count" || true
+          KIALI=$(kubectl get svc kiali-lb -n istio-system -o jsonpath='{.status.loadBalancer.ingress[0].hostname}' 2>/dev/null || true)
+          GRAFANA=$(kubectl get svc grafana-lb -n istio-system -o jsonpath='{.status.loadBalancer.ingress[0].hostname}' 2>/dev/null || true)
+          {
+            echo "### Despliegue en AWS EKS"
+            echo "| Dato | Valor |"
+            echo "| --- | --- |"
+            echo "| Commit | \`${GITHUB_SHA}\` |"
+            echo "| Imagen | \`${IMAGE:-n/a}\` |"
+            echo "| Tiempo de despliegue | ${DURATION} s |"
+            echo "| Cobertura de pruebas | ${COVERAGE:-n/a} % |"
+            echo "| Microservicio | ${APP_URL:-n/a} |"
+            echo "| Kiali (puerto 20001) | ${KIALI:-n/a} |"
+            echo "| Grafana (puerto 3000) | ${GRAFANA:-n/a} |"
+            echo "| Dashboard CloudWatch | https://${AWS_REGION}.console.aws.amazon.com/cloudwatch/home?region=${AWS_REGION}#dashboards/dashboard/pagos-observabilidad |"
+          } >> "$GITHUB_STEP_SUMMARY"

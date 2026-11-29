@@ -1,0 +1,8 @@
+# Namespace del microservicio en EKS con inyección automática del sidecar de Istio
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pagos
+  labels:
+    istio-injection: enabled
+    app.kubernetes.io/part-of: ticketwave
