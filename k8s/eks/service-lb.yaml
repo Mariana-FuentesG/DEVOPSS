@@ -1,0 +1,16 @@
+# Exposición pública del microservicio en AWS (Classic/NLB creado por EKS)
+apiVersion: v1
+kind: Service
+metadata:
+  name: pagos-svc-public
+  labels:
+    app: pagos-svc
+spec:
+  type: LoadBalancer
+  selector:
+    app: pagos-svc
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+      protocol: TCP
