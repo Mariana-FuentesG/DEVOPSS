@@ -17,6 +17,27 @@ env:
   EKS_CLUSTER: pagos-eks
 
 jobs:
+  auditoria:
+    name: Auditoría de cumplimiento (secretos, Docker, K8s, pipeline)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Ejecutar auditoría (bloquea si una regla falla)
+        shell: bash   # bash -eo pipefail: el fallo del script no se pierde en el tee
+        run: bash audit/auditoria.sh | tee auditoria.txt
+
+      - name: Publicar resultado de la auditoría
+        if: always()
+        run: |
+          {
+            echo "### Auditoría de cumplimiento"
+            echo '```'
+            cat auditoria.txt 2>/dev/null || echo "sin resultado"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
   calidad:
     name: Calidad de código (Checkstyle, PMD, SpotBugs)
     runs-on: ubuntu-24.04
@@ -163,7 +184,7 @@ jobs:
 
   docker:
     name: Construir imagen Docker y escanear (Trivy)
-    needs: [seguridad, sonarqube]
+    needs: [auditoria, seguridad, sonarqube]
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
