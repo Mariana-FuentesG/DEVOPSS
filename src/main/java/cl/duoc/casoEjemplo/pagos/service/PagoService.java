@@ -43,4 +43,11 @@ public class PagoService {
             return true;
         }).orElse(false);
     }
+
+    /** DEMO EP3 IE6 (calidad): funcionalidad nueva sin pruebas unitarias. */
+    public long contarPorEstado(String estado) {
+        return repository.findAll().stream()
+                .filter(p -> estado.equalsIgnoreCase(p.getEstado()))
+                .count();
+    }
 }
