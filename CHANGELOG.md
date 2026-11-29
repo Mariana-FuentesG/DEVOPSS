@@ -2,6 +2,12 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.3.2] - 2026-11-29
+
+### Corregido
+- `deploy-eks.sh` reemplaza los nodos que no se registran tras reiniciar el Learner Lab; versión fija del plugin de SonarCloud (PR #39).
+- Se desactiva la auto-instrumentación OpenTelemetry del add-on de CloudWatch, que generaba respuestas 5xx falsas detectadas en el dashboard (PR #40).
+
 ## [1.3.1] - 2026-11-29
 
 ### Corregido
