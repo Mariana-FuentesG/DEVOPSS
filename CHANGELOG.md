@@ -2,6 +2,15 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.3.0] - 2026-11-29
+
+### Agregado
+- Despliegue automático en Amazon EKS (ECR, Istio) con Prometheus, Kiali y Grafana (PR #29).
+- Observabilidad en Amazon CloudWatch: Container Insights, logs, filtros de métricas, alarmas y dashboard `pagos-observabilidad` (PR #29).
+- Métricas del pipeline (tiempo de despliegue, cobertura) publicadas en CloudWatch (PR #29).
+- Auditoría automática de cumplimiento en el pipeline (PR #30).
+- Documentación de la EP3 (PR #33).
+
 ## [1.2.0] - 2026-11-28
 
 ### Agregado
