@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Ejecutar auditoría (bloquea si una regla falla)
         shell: bash   # bash -eo pipefail: el fallo del script no se pierde en el tee
@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Configurar Java 25
         uses: actions/setup-java@v5
@@ -69,7 +69,7 @@ jobs:
       coverage_pct: ${{ steps.cobertura.outputs.coverage_pct }}
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Configurar Java 25
         uses: actions/setup-java@v5
@@ -108,7 +108,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Configurar Java 25
         uses: actions/setup-java@v5
@@ -143,7 +143,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código (historial completo para Sonar)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -188,7 +188,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Construir imagen (tag = SHA del commit)
         run: |
@@ -241,7 +241,7 @@ jobs:
       IMAGE_TAG: ${{ github.sha }}
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Construir imagen versionada con el SHA del commit
         run: |
@@ -314,7 +314,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Construir imagen
         run: docker build -t pagos-svc:${{ github.sha }} .
@@ -368,7 +368,7 @@ jobs:
       AWS_DEFAULT_REGION: us-east-1
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Registrar inicio del despliegue
         run: echo "DEPLOY_START=$(date +%s)" >> "$GITHUB_ENV"
