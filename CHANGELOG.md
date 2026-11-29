@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.3.1] - 2026-11-29
+
+### Corregido
+- El job `deploy-eks` detecta al inicio las credenciales canceladas del Learner Lab (PR #36).
+
 ## [1.3.0] - 2026-11-29
 
 ### Agregado
