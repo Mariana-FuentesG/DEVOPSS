@@ -20,7 +20,7 @@
     <properties>
         <java.version>25</java.version>
         <springdoc.version>3.2.0</springdoc.version>
-        <cucumber.version>7.18.1</cucumber.version>
+        <cucumber.version>8.1.0</cucumber.version>
         <checkstyle.version>10.26.1</checkstyle.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
         <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
