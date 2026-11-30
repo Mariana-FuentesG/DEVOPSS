@@ -15,13 +15,13 @@ merge y estrategia de revisión. Aplica a todas las personas que contribuyen al 
 
 ### Modelo elegido: GitFlow
 
-<!-- ✍️ JUSTIFICACIÓN (escribir con tus propias palabras, sin IA, según la pauta):
-     - ¿Por qué GitFlow y no trunk-based para este proyecto?
-     - ¿Qué ventaja te da tener develop separado de main?
-     - ¿Cómo encaja con las entregas por evaluación (EP1, EP2, EP3) y con los hotfix?
--->
+Elegí GitFlow porque este mantiene 2 ramas principales, main donde se encuentra el código estable y listo para producción y develop, donde se integran las nuevas funciones. Al ser un proyecto académico de múltiples etapas, mezclar todo directamente en main aumenta el riesgo de romper lo que ya se encuentra funcionando si la siguiente entrega falla.
 
-_Pendiente: justificación propia._
+Hotfix es una rama de emergencia que sale directo desde el main para corregir fallos críticos durante producción. Primero se utiliza para parchar una versión estable y en consecuencia sincroniza el arreglo con develop evitando subir código incompleto que todavía se encuentra en pruebas para la siguiente entrega.
+
+No elegí trunk-based o GitHub Flow porque no existen las ramas hotfix separadas, ya que solo hay una rama principal, cualquier arreglo que se realice se mezcla junto con el resto del desarrollo.
+
+El primer cambio que se realizó en la documentación entró en la rama develop a través de un Pull Request (evidencias que entraron por el PR #43). Durante ese tiempo el main siguió mostrando la versión estable anterior, la 1.3.2, sin tocarse. Solo cuando todo estuvo revisado y con el pipeline en verde se creó la rama release/1.3.3 y se abrió el siguiente PR #44 hacia main, el cual publicó una nueva versión y disparó el despliegue a AWS. Al mantener main la versión anterior, esta sigue funcionando intacta como respaldo seguro y lista para desplegar, lo que permite trabajar sin verse afectada por pruebas.
 
 ## 2. Ramas y convención de nombres
 
