@@ -133,6 +133,6 @@ reflexión personal se escribieron sin IA, según la pauta.
 
 ## 11. Conclusiones y reflexión personal
 
-<!-- ✍️ Escribir con tus propias palabras, sin IA: qué aprendiste y cuál fue tu contribución. -->
+Antes de esta etapa sabía teóricamente qué eran los contenedores, sin embargo no sabía utilizarlos ni integrarlos dentro de un flujo automatizado. Con el desarrollo del pipeline aprendí a construir imágenes más livianas y seguras usando Docker multi-stage con usuario no root, además de implementar una política de bloqueo donde el flujo se detiene por completo si falla alguna compuerta de calidad o seguridad como JaCoCo, SonarCloud o Snyk. Un caso concreto que me permitió comprobar esto en la práctica fue el PR #14, donde se agregó la vulnerabilidad Log4Shell a propósito y el pipeline detuvo el proceso de inmediato antes de llegar a construir la imagen. También pude observar cómo Kubernetes rechazó inicialmente la imagen por el usuario no root, lo que obligó a ajustarlo a un UID numérico para lograr el despliegue.
 
-_Pendiente: reflexión personal._
+Decidí rehacer todo el proyecto desde cero para comprender cada paso en profundidad. De esta forma, me encargué personalmente de crear y configurar las cuentas de SonarCloud y Snyk, cargar los secrets en el repositorio y revisar cada reporte para asegurar que el Quality Gate y los análisis de seguridad se cumplieran. Automatizar tanto la calidad como la seguridad directamente en el pipeline es fundamental porque evita depender de revisiones manuales al final del desarrollo, garantizando que ningún fallo crítico llegue a producción.
