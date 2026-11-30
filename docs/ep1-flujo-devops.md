@@ -74,6 +74,6 @@ conclusiones y la reflexión personal fueron escritas sin IA, según la pauta.
 
 ## 5. Conclusiones y reflexión personal
 
-<!-- ✍️ Escribir con tus propias palabras, sin IA: qué aprendiste y cuál fue tu contribución. -->
+Anteriormente no utilizaba mucho GitHub debido a que no lo manejaba en profundidad, y cuando lo hacía solía subir los cambios de forma básica sin una estructura clara. Gracias a este ramo aprendí a sacarle el máximo provecho trabajando de manera ordenada mediante ramas protegidas (`develop` y `main`), Pull Requests y el versionado semántico (`1.0.0` a `1.3.3`). También aprendí a utilizar herramientas clave como GitHub Actions, entendiendo cómo el pipeline compila y valida automáticamente cada cambio antes de permitir su integración. Un momento concreto que me ayudó a comprender este flujo fue ver las ejecuciones en la pestaña Actions y aplicar un hotfix (como en el PR #5) para corregir un fallo sin afectar el desarrollo en curso.
 
-_Pendiente: reflexión personal._
+En cuanto a mi contribución en el proyecto, definí trabajar bajo la estrategia GitFlow, seleccioné el microservicio, revisé los Pull Requests junto con la guía de buenas prácticas y utilicé la IA como herramienta de apoyo para aprender más rápido, validando siempre por mi cuenta cada configuración y resultado. Todo este aprendizaje sobre control de versiones y automatización me servirá directamente para el ramo de DevOps que cursaré el próximo semestre, permitiéndome enfrentarlo con una base sólida y sin que se me dificulte tanto.
