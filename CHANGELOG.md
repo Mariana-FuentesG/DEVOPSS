@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.3.4] - 2026-11-30
+
+### Documentación
+- Justificación del modelo GitFlow y reflexiones personales de la EP1, EP2 y EP3 (PR #46).
+
 ## [1.3.3] - 2026-11-29
 
 ### Documentación
