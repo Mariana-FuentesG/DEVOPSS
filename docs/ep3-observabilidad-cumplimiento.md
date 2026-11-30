@@ -218,6 +218,6 @@ Las conclusiones y la reflexión personal se escribieron sin IA, según la pauta
 
 ## 10. Conclusiones y reflexión personal
 
-<!-- ✍️ Escribir con tus propias palabras, sin IA: qué aprendiste y cuál fue tu contribución. -->
+Antes de esta etapa solo comprobaba si una aplicación funcionaba viendo si respondía en local, sin haber trabajado nunca en una nube real. Con este proyecto aprendí a desplegar en un clúster real de EKS y a observar el servicio por dentro mediante métricas, logs y trazas en CloudWatch, Kiali y Grafana. También comprendí cómo aplicar políticas de cumplimiento automáticas mediante auditorías, protección de ramas y frenos en el pipeline. Un caso concreto que me tocó resolver fue detectar errores 5xx en el dashboard y la alarma; al revisar los logs y Kiali descubrí que venían de la telemetría automática y no de la API, por lo que al corregirlo la alarma volvió a estado correcto.
 
-_Pendiente: reflexión personal._
+Decidí rehacer todo el proyecto desde cero para entender cada paso por mí misma. En esta fase elegí trabajar sobre AWS por lo visto en clases, operé el Learner Lab actualizando las credenciales, configuré la protección de ramas y recopilé las 21 evidencias del sistema. La observabilidad me deja una base clave para trabajar en sistemas reales, permitiéndome diagnosticar problemas con datos concretos y no a ciegas.
