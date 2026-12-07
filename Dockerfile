@@ -9,10 +9,11 @@
 FROM maven:3.9-eclipse-temurin-25 AS deps
 WORKDIR /app
 COPY pom.xml ./
-RUN for attempt in 1 2 3; do \
-        mvn -B -q dependency:go-offline && exit 0; \
-        echo "Reintentando descarga de dependencias ($attempt/3)"; \
-        sleep 5; \
+# Maven Central limita las descargas desde runners compartidos (HTTP 429): reintentos con espera creciente.
+RUN for attempt in 1 2 3 4 5; do \
+        mvn -B -q -Dmaven.wagon.http.retryHandler.count=5 dependency:go-offline && exit 0; \
+        echo "Reintentando descarga de dependencias ($attempt/5)"; \
+        sleep $((attempt * 30)); \
     done; \
     exit 1
 
