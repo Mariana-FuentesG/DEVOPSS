@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Ejecutar auditoría (bloquea si una regla falla)
         shell: bash   # bash -eo pipefail: el fallo del script no se pierde en el tee
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Configurar Java 25
         uses: actions/setup-java@v5
@@ -74,7 +74,7 @@ jobs:
       coverage_pct: ${{ steps.cobertura.outputs.coverage_pct }}
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Configurar Java 25
         uses: actions/setup-java@v5
@@ -116,7 +116,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Construir la imagen de pruebas (Dockerfile --target test)
         run: docker build --target test -t pagos-svc-test:${{ github.sha }} .
@@ -157,7 +157,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Configurar Java 25
         uses: actions/setup-java@v5
@@ -192,7 +192,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código (historial completo para Sonar)
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -237,7 +237,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Construir imagen (tag = SHA del commit)
         run: |
@@ -300,7 +300,7 @@ jobs:
       IMAGE_TAG: ${{ github.sha }}
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Descargar la imagen aprobada (sin reconstruir)
         uses: actions/download-artifact@v5
@@ -375,7 +375,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Descargar la imagen aprobada (sin reconstruir)
         uses: actions/download-artifact@v5
@@ -425,7 +425,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Descargar la imagen aprobada
         uses: actions/download-artifact@v5
@@ -462,7 +462,7 @@ jobs:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Verificar credenciales de Docker Hub
         run: |
@@ -525,7 +525,7 @@ jobs:
       IMAGEN: ${{ needs.publicar-dockerhub.outputs.imagen }}
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Crear clúster Kubernetes de producción (kind)
         run: |
@@ -615,7 +615,7 @@ jobs:
       AWS_DEFAULT_REGION: us-east-1
     steps:
       - name: Descargar código
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Registrar inicio del despliegue
         run: echo "DEPLOY_START=$(date +%s)" >> "$GITHUB_ENV"
