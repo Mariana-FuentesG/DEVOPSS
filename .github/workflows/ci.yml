@@ -470,6 +470,10 @@ jobs:
             echo "::error::Falta la variable DOCKERHUB_USERNAME o el secreto DOCKERHUB_TOKEN (Settings > Secrets and variables > Actions)."
             exit 1
           fi
+          if ! echo "${DOCKERHUB_USERNAME}" | grep -qE '^[a-z0-9]+$'; then
+            echo "::error::DOCKERHUB_USERNAME debe contener solo el nombre de usuario de Docker Hub (minúsculas y números, sin espacios ni comandos)."
+            exit 1
+          fi
 
       - name: Descargar la imagen aprobada
         uses: actions/download-artifact@v5
