@@ -32,6 +32,10 @@ mvn verify                   # compila y ejecuta las pruebas
 docker build -t pagos-svc:local .
 docker run -d --name pagos -p 8080:8080 pagos-svc:local
 docker inspect --format '{{.State.Health.Status}}' pagos   # healthy
+scripts/pruebas-aceptacion.sh localhost:8080                 # pruebas de aceptación
+
+# Pruebas unitarias, BDD y cobertura dentro de un contenedor
+docker build --target test -t pagos-svc-test . && docker run --rm pagos-svc-test
 ```
 
 Imagen multi-stage (Maven → JRE 25 Alpine), usuario `app` sin privilegios y `HEALTHCHECK`
@@ -39,7 +43,8 @@ sobre `/actuator/health`. El `.dockerignore` deja fuera del contexto todo lo que
 
 ## Pipeline CI/CD
 
-(`auditoria` ∥ `calidad` → `test` → `seguridad` ∥ `sonarqube`) → `docker` → (`deploy` ∥ `kubernetes` ∥ `deploy-eks` en AWS).
+(`auditoria` + Gitleaks ∥ `calidad` → `test` ∥ `test-contenedor` → `seguridad` ∥ `sonarqube`) → `docker` →
+(`aceptacion` ∥ `deploy` ∥ `kubernetes`) → `publicar-dockerhub` → **aprobación** → `produccion` (Kubernetes + Istio).
 Detalle de cada etapa y de la política de bloqueo en [docs/ep2-pipeline-cicd.md](docs/ep2-pipeline-cicd.md).
 
 ## Documentación de la API
@@ -70,3 +75,4 @@ revisión, estructura de carpetas y versionado está en
 - **EP1 — Flujo de trabajo DevOps (GitFlow + GitHub Actions):** [docs/ep1-flujo-devops.md](docs/ep1-flujo-devops.md)
 - **EP2 — Pipeline CI/CD (contenedores, pruebas, seguridad, despliegue y orquestación):** [docs/ep2-pipeline-cicd.md](docs/ep2-pipeline-cicd.md)
 - **EP3 — Observabilidad en AWS (EKS, Istio, Kiali, CloudWatch) y cumplimiento:** [docs/ep3-observabilidad-cumplimiento.md](docs/ep3-observabilidad-cumplimiento.md)
+- **Examen final (EFT) — mapa de la pauta y guía de presentación:** [docs/examen-final.md](docs/examen-final.md)

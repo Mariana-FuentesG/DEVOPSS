@@ -2,6 +2,23 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.4.0] - 2026-12-07
+
+### Agregado
+- Pruebas unitarias, BDD y cobertura ejecutadas dentro de un contenedor (etapa `test` del Dockerfile, job `test-contenedor`) (PR #50).
+- Pruebas de aceptación de caja negra antes de producción (`scripts/pruebas-aceptacion.sh`, job `aceptacion`) (PR #50).
+- Escaneo de secretos con Gitleaks en la auditoría (PR #50).
+- Publicación de la imagen aprobada en Docker Hub (job `publicar-dockerhub`) (PR #50).
+- Paso a producción con aprobación manual (environment `production`) en Kubernetes con Istio, Prometheus y Kiali (job `produccion`) (PR #50).
+- Documento del examen final `docs/examen-final.md` (PR #50).
+
+### Cambiado
+- La imagen aprobada se promueve como artefacto (sin reconstruir) a aceptación, Docker Hub y producción.
+- El despliegue en EKS exige aprobación y se habilita con la variable `AWS_DEPLOY_ENABLED` (el Learner Lab cerró).
+
+### Corregido
+- `apk upgrade` en la imagen final para aplicar parches de busybox y openssl detectados por Trivy (PR #50).
+
 ## [1.3.4] - 2026-11-30
 
 ### Documentación
