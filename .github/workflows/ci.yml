@@ -28,6 +28,11 @@ jobs:
         shell: bash   # bash -eo pipefail: el fallo del script no se pierde en el tee
         run: bash audit/auditoria.sh | tee auditoria.txt
 
+      - name: Gitleaks - búsqueda de secretos en el código (EFT)
+        run: |
+          docker run --rm -v "${PWD}:/repo" zricethezav/gitleaks:v8.21.2 \
+            detect --no-git --source /repo --redact --verbose
+
       - name: Publicar resultado de la auditoría
         if: always()
         run: |
@@ -101,6 +106,50 @@ jobs:
             target/site/jacoco/
             target/cucumber/
           if-no-files-found: ignore
+
+  test-contenedor:
+    name: Pruebas dentro del contenedor (Docker, etapa test)
+    # EFT - IE7: las pruebas también se ejecutan dentro de un contenedor Docker,
+    # usando la misma imagen base de Maven/JDK 25 que se usa para compilar.
+    needs: calidad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Construir la imagen de pruebas (Dockerfile --target test)
+        run: docker build --target test -t pagos-svc-test:${{ github.sha }} .
+
+      - name: Ejecutar JUnit + Cucumber + JaCoCo dentro del contenedor
+        run: |
+          docker run --name pagos-tests pagos-svc-test:${{ github.sha }} | tee pruebas-contenedor.log
+          EXIT=$(docker inspect --format '{{.State.ExitCode}}' pagos-tests)
+          docker cp pagos-tests:/app/target ./target-contenedor || true
+          RESUMEN=$(grep -E "Tests run:.*Fail" pruebas-contenedor.log | tail -1 || true)
+          {
+            echo "### Pruebas dentro del contenedor"
+            echo "- Imagen: \`pagos-svc-test:${{ github.sha }}\` (etapa \`test\` del Dockerfile)"
+            echo "- Resultado: \`${RESUMEN:-sin resumen}\`"
+            echo "- Código de salida del contenedor: ${EXIT}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "${EXIT}"
+
+      - name: Publicar reportes generados en el contenedor
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: reportes-pruebas-contenedor
+          path: |
+            pruebas-contenedor.log
+            target-contenedor/surefire-reports/
+            target-contenedor/site/jacoco/
+            target-contenedor/cucumber-report*
+          if-no-files-found: warn
+
+      - name: Limpiar contenedor de pruebas
+        if: always()
+        run: docker rm -f pagos-tests || true
 
   seguridad:
     name: Seguridad de dependencias (Snyk)
@@ -184,7 +233,7 @@ jobs:
 
   docker:
     name: Construir imagen Docker y escanear (Trivy)
-    needs: [auditoria, seguridad, sonarqube]
+    needs: [auditoria, seguridad, sonarqube, test-contenedor]
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar código
@@ -232,6 +281,16 @@ jobs:
         if: always()
         run: docker rm -f pagos-smoke || true
 
+      - name: Guardar la imagen aprobada (se promueve la misma imagen a aceptación y Docker Hub)
+        run: docker save pagos-svc:${{ github.sha }} | gzip > pagos-svc-imagen.tar.gz
+
+      - name: Subir imagen como artefacto del pipeline
+        uses: actions/upload-artifact@v5
+        with:
+          name: imagen-pagos-svc
+          path: pagos-svc-imagen.tar.gz
+          retention-days: 3
+
   deploy:
     name: Despliegue automático (Docker Swarm, 2 réplicas)
     needs: docker
@@ -243,11 +302,13 @@ jobs:
       - name: Descargar código
         uses: actions/checkout@v5
 
-      - name: Construir imagen versionada con el SHA del commit
-        run: |
-          docker build \
-            --label org.opencontainers.image.revision=${{ github.sha }} \
-            -t pagos-svc:${{ github.sha }} .
+      - name: Descargar la imagen aprobada (sin reconstruir)
+        uses: actions/download-artifact@v5
+        with:
+          name: imagen-pagos-svc
+
+      - name: Cargar imagen versionada con el SHA del commit
+        run: docker load < pagos-svc-imagen.tar.gz
 
       - name: Inicializar Docker Swarm (entorno cloud simulado)
         run: docker swarm init
@@ -316,8 +377,13 @@ jobs:
       - name: Descargar código
         uses: actions/checkout@v5
 
-      - name: Construir imagen
-        run: docker build -t pagos-svc:${{ github.sha }} .
+      - name: Descargar la imagen aprobada (sin reconstruir)
+        uses: actions/download-artifact@v5
+        with:
+          name: imagen-pagos-svc
+
+      - name: Cargar imagen versionada con el SHA del commit
+        run: docker load < pagos-svc-imagen.tar.gz
 
       - name: Crear clúster Kubernetes efímero (kind)
         run: |
@@ -351,11 +417,192 @@ jobs:
           kubectl describe pods -l app=pagos-svc || true
           kubectl logs -l app=pagos-svc --tail=100 || true
 
+  aceptacion:
+    name: Pruebas de aceptación (caja negra sobre la imagen aprobada)
+    # EFT - IE13: validación funcional antes de liberar a producción.
+    needs: docker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Descargar la imagen aprobada
+        uses: actions/download-artifact@v5
+        with:
+          name: imagen-pagos-svc
+
+      - name: Cargar imagen y levantar el microservicio
+        run: |
+          docker load < pagos-svc-imagen.tar.gz
+          docker run -d --name pagos-aceptacion -p 8080:8080 pagos-svc:${{ github.sha }}
+
+      - name: Ejecutar escenarios de aceptación
+        run: scripts/pruebas-aceptacion.sh localhost:8080
+
+      - name: Logs del contenedor
+        if: failure()
+        run: docker logs pagos-aceptacion || true
+
+      - name: Detener contenedor
+        if: always()
+        run: docker rm -f pagos-aceptacion || true
+
+  publicar-dockerhub:
+    name: Publicar imagen en Docker Hub
+    # EFT - IE7: la imagen aprobada (pruebas, Trivy y aceptación) se publica en un registro público.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'))
+    needs: [aceptacion, deploy, kubernetes]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      imagen: ${{ steps.tags.outputs.imagen }}
+    env:
+      DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Verificar credenciales de Docker Hub
+        run: |
+          if [ -z "${DOCKERHUB_USERNAME}" ] || [ -z "${DOCKERHUB_TOKEN}" ]; then
+            echo "::error::Falta la variable DOCKERHUB_USERNAME o el secreto DOCKERHUB_TOKEN (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          if ! echo "${DOCKERHUB_USERNAME}" | grep -qE '^[a-z0-9]+$'; then
+            echo "::error::DOCKERHUB_USERNAME debe contener solo el nombre de usuario de Docker Hub (minúsculas y números, sin espacios ni comandos)."
+            exit 1
+          fi
+
+      - name: Descargar la imagen aprobada
+        uses: actions/download-artifact@v5
+        with:
+          name: imagen-pagos-svc
+
+      - name: Calcular etiquetas (SHA, versión SemVer, rama y latest)
+        id: tags
+        run: |
+          VERSION=$(python3 -c "import xml.etree.ElementTree as E; ns={'m':'http://maven.apache.org/POM/4.0.0'}; print(E.parse('pom.xml').getroot().find('m:version', ns).text)")
+          REPO="${DOCKERHUB_USERNAME}/pagos-svc"
+          TAGS="${REPO}:${GITHUB_SHA::7} ${REPO}:${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then TAGS="${TAGS} ${REPO}:${VERSION} ${REPO}:latest"; fi
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "TAGS=${TAGS}" >> "$GITHUB_ENV"
+          echo "imagen=${REPO}:${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Etiquetar y publicar
+        run: |
+          docker load < pagos-svc-imagen.tar.gz
+          echo "${DOCKERHUB_TOKEN}" | docker login -u "${DOCKERHUB_USERNAME}" --password-stdin
+          for TAG in ${TAGS}; do
+            docker tag pagos-svc:${{ github.sha }} "${TAG}"
+            docker push "${TAG}"
+          done
+          {
+            echo "### Imagen publicada en Docker Hub"
+            echo "Repositorio: https://hub.docker.com/r/${DOCKERHUB_USERNAME}/pagos-svc"
+            for TAG in ${TAGS}; do echo "- \`${TAG}\`"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cerrar sesión
+        if: always()
+        run: docker logout || true
+
+  produccion:
+    name: Producción con aprobación (Kubernetes + Istio + Prometheus + Kiali)
+    # EFT - IE13: el paso a producción exige aprobación manual (environment "production")
+    # y solo ocurre desde main, después de las pruebas de aceptación y de publicar la imagen.
+    # Se despliega la imagen descargada desde Docker Hub en un clúster con malla de servicios Istio.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs: publicar-dockerhub
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: production
+    env:
+      ISTIO_VERSION: "1.26.2"
+      IMAGEN: ${{ needs.publicar-dockerhub.outputs.imagen }}
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v5
+
+      - name: Crear clúster Kubernetes de producción (kind)
+        run: |
+          kind create cluster --name produccion --wait 120s
+          kubectl get nodes -o wide
+
+      - name: Instalar Istio, Prometheus y Kiali
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSfL \
+            "https://github.com/istio/istio/releases/download/${ISTIO_VERSION}/istio-${ISTIO_VERSION}-linux-amd64.tar.gz" \
+            -o istio.tar.gz
+          tar -xzf istio.tar.gz
+          export PATH="${PWD}/istio-${ISTIO_VERSION}/bin:${PATH}"
+          istioctl install --set profile=demo -y
+          kubectl apply -f "istio-${ISTIO_VERSION}/samples/addons/prometheus.yaml"
+          kubectl apply -f "istio-${ISTIO_VERSION}/samples/addons/kiali.yaml"
+          kubectl rollout status deployment/prometheus -n istio-system --timeout=300s
+          kubectl rollout status deployment/kiali -n istio-system --timeout=300s
+          istioctl version
+
+      - name: Desplegar la imagen de Docker Hub con sidecar de Istio
+        run: |
+          kubectl apply -f k8s/eks/namespace.yaml
+          sed "s|image: pagos-svc:local|image: ${IMAGEN}|; s|imagePullPolicy: IfNotPresent|imagePullPolicy: Always|" k8s/deployment.yaml \
+            | kubectl apply -n pagos -f -
+          kubectl apply -n pagos -f k8s/service.yaml
+          kubectl rollout status deployment/pagos-svc -n pagos --timeout=420s
+          kubectl get pods -n pagos -o wide
+          # 2/2 contenedores por pod = microservicio + sidecar istio-proxy
+          kubectl get pods -n pagos -o jsonpath='{range .items[*]}{.metadata.name}{" -> "}{range .spec.containers[*]}{.name}{" "}{end}{"\n"}{end}'
+
+      - name: Pruebas de aceptación en producción y tráfico por la malla
+        run: |
+          kubectl port-forward -n pagos svc/pagos-svc 18080:8080 >/tmp/pf-app.log 2>&1 &
+          sleep 5
+          scripts/pruebas-aceptacion.sh localhost:18080
+          for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:18080/api/pagos"; done
+
+      - name: Observabilidad - métricas de Istio en Prometheus y grafo en Kiali
+        run: |
+          kubectl port-forward -n istio-system svc/prometheus 19090:9090 >/tmp/pf-prom.log 2>&1 &
+          kubectl port-forward -n istio-system svc/kiali 20001:20001 >/tmp/pf-kiali.log 2>&1 &
+          sleep 20
+          PROM="http://localhost:19090/api/v1/query"
+          TOTAL=$(curl -s --get "${PROM}" --data-urlencode 'query=sum(istio_requests_total{destination_workload="pagos-svc"})' \
+            | python3 -c "import json,sys; r=json.load(sys.stdin)['data']['result']; print(r[0]['value'][1] if r else 0)")
+          POR_CODIGO=$(curl -s --get "${PROM}" --data-urlencode 'query=sum by (response_code) (istio_requests_total{destination_workload="pagos-svc"})' \
+            | python3 -c "import json,sys; print(', '.join(x['metric'].get('response_code','?')+': '+x['value'][1] for x in json.load(sys.stdin)['data']['result']))")
+          KIALI=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:20001/kiali/api/namespaces/pagos/workloads")
+          echo "Solicitudes registradas por Istio: ${TOTAL} (${POR_CODIGO}); Kiali HTTP ${KIALI}"
+          {
+            echo "### Producción (aprobada manualmente)"
+            echo "| Dato | Valor |"
+            echo "| --- | --- |"
+            echo "| Imagen desplegada (Docker Hub) | \`${IMAGEN}\` |"
+            echo "| Malla de servicios | Istio ${ISTIO_VERSION} (sidecar istio-proxy en cada pod) |"
+            echo "| istio_requests_total (Prometheus) | ${TOTAL} |"
+            echo "| Respuestas por código | ${POR_CODIGO} |"
+            echo "| API de Kiali | HTTP ${KIALI} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "${TOTAL%.*}" -gt 0 ]
+
+      - name: Diagnóstico
+        if: failure()
+        run: |
+          kubectl get pods -A || true
+          kubectl describe pods -n pagos || true
+          kubectl logs -n pagos -l app=pagos-svc -c pagos-svc --tail=100 || true
+
   deploy-eks:
     name: Despliegue en AWS EKS + observabilidad (Istio, Kiali, CloudWatch)
-    # Producción en la nube: solo desde main (o manual). Requiere el Learner Lab activo.
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
-    needs: [test, docker]
+    # Producción en AWS: solo desde main (o manual), con aprobación (environment "production").
+    # Requiere el Learner Lab activo: se habilita con la variable AWS_DEPLOY_ENABLED=true.
+    if: vars.AWS_DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    needs: [test, aceptacion]
+    environment:
+      name: production
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     concurrency:
