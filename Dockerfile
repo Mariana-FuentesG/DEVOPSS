@@ -8,12 +8,14 @@
 # ---- Etapa 1: dependencias ----
 FROM maven:3.9-eclipse-temurin-25 AS deps
 WORKDIR /app
+# Maven Central limita las descargas desde runners compartidos (HTTP 429): se usa su espejo
+# oficial en Google Cloud y, además, reintentos con espera creciente.
+COPY docker/maven-settings.xml /root/.m2/settings.xml
 COPY pom.xml ./
-# Maven Central limita las descargas desde runners compartidos (HTTP 429): reintentos con espera creciente.
-RUN for attempt in 1 2 3 4 5; do \
-        mvn -B -q -Dmaven.wagon.http.retryHandler.count=5 dependency:go-offline && exit 0; \
-        echo "Reintentando descarga de dependencias ($attempt/5)"; \
-        sleep $((attempt * 30)); \
+RUN for attempt in 1 2 3; do \
+        mvn -B -q dependency:go-offline && exit 0; \
+        echo "Reintentando descarga de dependencias ($attempt/3)"; \
+        sleep $((attempt * 20)); \
     done; \
     exit 1
 
