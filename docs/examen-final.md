@@ -75,7 +75,7 @@ flowchart LR
 | Push a `main` (release o hotfix) | Lo anterior + Docker Hub (`<versión>`, `latest`) + **producción con aprobación manual** |
 
 La misma imagen que pasó Trivy y la prueba de humo se guarda como artefacto y se **promueve** sin
-reconstruirse: primero a aceptación, luego a Docker Hub y desde Docker Hub a producción. Así lo que se
+reconstruirse: a aceptación, a Docker Swarm y a Kubernetes (kind), luego a Docker Hub y desde Docker Hub a producción. Así lo que se
 prueba es exactamente lo que se despliega.
 
 ## 3. Lo nuevo del examen

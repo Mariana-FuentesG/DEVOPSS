@@ -302,11 +302,13 @@ jobs:
       - name: Descargar código
         uses: actions/checkout@v5
 
-      - name: Construir imagen versionada con el SHA del commit
-        run: |
-          docker build \
-            --label org.opencontainers.image.revision=${{ github.sha }} \
-            -t pagos-svc:${{ github.sha }} .
+      - name: Descargar la imagen aprobada (sin reconstruir)
+        uses: actions/download-artifact@v5
+        with:
+          name: imagen-pagos-svc
+
+      - name: Cargar imagen versionada con el SHA del commit
+        run: docker load < pagos-svc-imagen.tar.gz
 
       - name: Inicializar Docker Swarm (entorno cloud simulado)
         run: docker swarm init
@@ -375,8 +377,13 @@ jobs:
       - name: Descargar código
         uses: actions/checkout@v5
 
-      - name: Construir imagen
-        run: docker build -t pagos-svc:${{ github.sha }} .
+      - name: Descargar la imagen aprobada (sin reconstruir)
+        uses: actions/download-artifact@v5
+        with:
+          name: imagen-pagos-svc
+
+      - name: Cargar imagen versionada con el SHA del commit
+        run: docker load < pagos-svc-imagen.tar.gz
 
       - name: Crear clúster Kubernetes efímero (kind)
         run: |
