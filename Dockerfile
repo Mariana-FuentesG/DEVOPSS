@@ -1,10 +1,12 @@
 # syntax=docker/dockerfile:1
-# Imagen multi-stage del microservicio Pagos (EP2 - IE1)
-#  - Etapa build: compila el JAR con Maven (no llega a la imagen final).
-#  - Etapa runtime: solo JRE 25 sobre Alpine, usuario no root y HEALTHCHECK.
+# Imagen multi-stage del microservicio Pagos
+#  - deps:    descarga las dependencias de Maven una sola vez (capa en caché).
+#  - test:    imagen de pruebas; al ejecutarla corre JUnit + Cucumber + JaCoCo DENTRO del contenedor (EFT - IE7).
+#  - build:   compila el JAR (no llega a la imagen final).
+#  - runtime: solo JRE 25 sobre Alpine, usuario no root y HEALTHCHECK (imagen que se publica).
 
-# ---- Etapa 1: compilación ----
-FROM maven:3.9-eclipse-temurin-25 AS build
+# ---- Etapa 1: dependencias ----
+FROM maven:3.9-eclipse-temurin-25 AS deps
 WORKDIR /app
 COPY pom.xml ./
 RUN for attempt in 1 2 3; do \
@@ -13,11 +15,20 @@ RUN for attempt in 1 2 3; do \
         sleep 5; \
     done; \
     exit 1
+
+# ---- Etapa 2: pruebas dentro del contenedor ----
+FROM deps AS test
 COPY src ./src
-# Los controles de calidad ya corrieron en el pipeline (jobs calidad y test)
+# El análisis estático corre en el job "calidad"; aquí: pruebas unitarias, BDD y cobertura 100%
+CMD ["mvn", "-B", "verify", "-Dcheckstyle.skip", "-Dpmd.skip", "-Dspotbugs.skip"]
+
+# ---- Etapa 3: compilación ----
+FROM deps AS build
+COPY src ./src
+# Los controles de calidad y pruebas ya corrieron en el pipeline (jobs calidad, test y test-contenedor)
 RUN mvn -B -q package -DskipTests -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip -Djacoco.skip
 
-# ---- Etapa 2: runtime mínimo ----
+# ---- Etapa 4: runtime mínimo (imagen publicada) ----
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar

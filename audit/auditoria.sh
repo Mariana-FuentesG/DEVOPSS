@@ -17,7 +17,10 @@ if git ls-files | grep -qE '(^|/)\.env($|\.)|\.pem$|\.key$'; then falla "Archivo
 echo "== 2. Imagen Docker (CIS Docker Benchmark 4.1 / 4.6)"
 grep -qE '^USER[[:space:]]+[0-9]+' Dockerfile && ok "Usuario no root con UID numérico" || falla "El Dockerfile no define USER numérico no root"
 grep -q '^HEALTHCHECK' Dockerfile && ok "HEALTHCHECK definido" || falla "Falta HEALTHCHECK en el Dockerfile"
-if grep -E '^FROM' Dockerfile | grep -qE ':latest|^FROM[[:space:]]+[^:[:space:]]+([[:space:]]|$)'; then falla "Imagen base sin versión fija (latest)"; else ok "Imágenes base con versión fija"; fi
+# Las etapas internas del multi-stage (FROM deps AS test) no son imágenes externas
+ETAPAS=$(grep -iE '^FROM .+ AS ' Dockerfile | awk '{print $NF}' | tr '\n' '|' | sed 's/|$//')
+EXTERNAS=$(grep -E '^FROM' Dockerfile | awk '{print $2}' | grep -vxE "${ETAPAS:-__ninguna__}" || true)
+if echo "${EXTERNAS}" | grep -qE ':latest$|^[^:]+$'; then falla "Imagen base sin versión fija (latest)"; else ok "Imágenes base con versión fija"; fi
 grep -q '^\.env' .dockerignore && ok ".dockerignore excluye archivos de secretos" || falla ".dockerignore no excluye .env"
 
 echo "== 3. Manifiestos de Kubernetes (seguridad y disponibilidad)"
@@ -35,6 +38,10 @@ grep -q 'sonar.qualitygate.wait=true' .github/workflows/ci.yml && ok "Quality Ga
 grep -q 'severity-threshold=high' .github/workflows/ci.yml && ok "Snyk bloquea severidad alta" || falla "Snyk sin umbral de bloqueo"
 grep -q -- '--exit-code 1' .github/workflows/ci.yml && ok "Trivy bloquea CVE críticas" || falla "Trivy no bloquea"
 [ -f .github/dependabot.yml ] && ok "Dependabot configurado" || falla "Falta Dependabot"
+grep -q 'gitleaks' .github/workflows/ci.yml && ok "Gitleaks busca secretos en el código" || falla "Falta escaneo de secretos (Gitleaks)"
+grep -q 'target test' .github/workflows/ci.yml && ok "Pruebas ejecutadas dentro de un contenedor" || falla "Las pruebas no corren dentro de un contenedor"
+grep -q 'pruebas-aceptacion.sh' .github/workflows/ci.yml && ok "Pruebas de aceptación antes de producción" || falla "Faltan pruebas de aceptación"
+grep -q 'name: production' .github/workflows/ci.yml && ok "Producción protegida con aprobación (environment production)" || falla "Producción sin aprobación manual"
 
 echo
 if [ "${FALLAS}" -gt 0 ]; then
