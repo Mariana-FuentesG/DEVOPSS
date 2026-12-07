@@ -562,19 +562,24 @@ jobs:
           kubectl port-forward -n pagos svc/pagos-svc 18080:8080 >/tmp/pf-app.log 2>&1 &
           sleep 5
           scripts/pruebas-aceptacion.sh localhost:18080
-          for i in $(seq 1 60); do curl -s -o /dev/null "http://localhost:18080/api/pagos"; done
+          # El port-forward entra directo al contenedor y no pasa por el sidecar de Istio.
+          # El tráfico de la malla se genera desde un pod cliente que llama al Service,
+          # así el istio-proxy del microservicio registra cada solicitud (200 y 404).
+          kubectl run carga --image=curlimages/curl:8.11.1 --restart=Never --rm -i --command -- \
+            sh -c 'for i in $(seq 1 60); do curl -s -o /dev/null -w "%{http_code} " pagos-svc.pagos:8080/api/pagos; done;
+                   for i in $(seq 1 10); do curl -s -o /dev/null -w "%{http_code} " pagos-svc.pagos:8080/api/pagos/999999; done; echo'
 
       - name: Observabilidad - métricas de Istio en Prometheus y grafo en Kiali
         run: |
           kubectl port-forward -n istio-system svc/prometheus 19090:9090 >/tmp/pf-prom.log 2>&1 &
           kubectl port-forward -n istio-system svc/kiali 20001:20001 >/tmp/pf-kiali.log 2>&1 &
-          sleep 20
+          sleep 45   # Prometheus recolecta las métricas de los sidecars cada 15 s
           PROM="http://localhost:19090/api/v1/query"
           TOTAL=$(curl -s --get "${PROM}" --data-urlencode 'query=sum(istio_requests_total{destination_workload="pagos-svc"})' \
             | python3 -c "import json,sys; r=json.load(sys.stdin)['data']['result']; print(r[0]['value'][1] if r else 0)")
           POR_CODIGO=$(curl -s --get "${PROM}" --data-urlencode 'query=sum by (response_code) (istio_requests_total{destination_workload="pagos-svc"})' \
             | python3 -c "import json,sys; print(', '.join(x['metric'].get('response_code','?')+': '+x['value'][1] for x in json.load(sys.stdin)['data']['result']))")
-          KIALI=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:20001/kiali/api/namespaces/pagos/workloads")
+          KIALI=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:20001/kiali/api/namespaces")
           echo "Solicitudes registradas por Istio: ${TOTAL} (${POR_CODIGO}); Kiali HTTP ${KIALI}"
           {
             echo "### Producción (aprobada manualmente)"
