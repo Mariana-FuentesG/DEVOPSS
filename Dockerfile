@@ -32,8 +32,11 @@ RUN mvn -B -q package -DskipTests -Dcheckstyle.skip -Dpmd.skip -Dspotbugs.skip -
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
+# apk upgrade aplica los parches de seguridad de Alpine publicados después de la imagen base
+# (Trivy bloquea CVE HIGH/CRITICAL con parche disponible).
 # UID/GID numérico 10001: permite a Kubernetes verificar runAsNonRoot
-RUN addgroup -S -g 10001 app \
+RUN apk upgrade --no-cache \
+    && addgroup -S -g 10001 app \
     && adduser -S -u 10001 -G app app \
     && chgrp -R 0 /app \
     && chmod -R g=u /app
