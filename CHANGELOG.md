@@ -2,6 +2,12 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.4.1] - 2026-12-07
+
+### Corregido
+- Producción: el tráfico de verificación se genera desde un pod cliente para que pase por la malla de Istio y quede en `istio_requests_total`; consulta de Kiali sobre `/kiali/api/namespaces` (hotfix/metricas-istio).
+- Todos los comandos Maven del pipeline usan el espejo de Maven Central en Google Cloud (HTTP 429).
+
 ## [1.4.0] - 2026-12-07
 
 ### Agregado
