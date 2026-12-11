@@ -101,7 +101,7 @@ jobs:
 
       - name: Publicar reportes de pruebas y cobertura
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: reportes-calidad
           path: |
@@ -140,7 +140,7 @@ jobs:
 
       - name: Publicar reportes generados en el contenedor
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: reportes-pruebas-contenedor
           path: |
@@ -288,7 +288,7 @@ jobs:
         run: docker save pagos-svc:${{ github.sha }} | gzip > pagos-svc-imagen.tar.gz
 
       - name: Subir imagen como artefacto del pipeline
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: imagen-pagos-svc
           path: pagos-svc-imagen.tar.gz
