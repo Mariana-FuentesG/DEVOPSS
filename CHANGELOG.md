@@ -2,6 +2,12 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico.
 
+## [1.4.1] - 2026-12-07
+
+### Corregido
+- Producción: el tráfico de verificación se genera desde un pod cliente para que pase por la malla de Istio y quede en `istio_requests_total`; consulta de Kiali sobre `/kiali/api/namespaces` (hotfix/metricas-istio).
+- Todos los comandos Maven del pipeline usan el espejo de Maven Central en Google Cloud (HTTP 429).
+
 ## [1.4.0] - 2026-12-07
 
 ### Agregado
@@ -18,6 +24,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ### Corregido
 - `apk upgrade` en la imagen final para aplicar parches de busybox y openssl detectados por Trivy (PR #50).
+- Swarm y Kubernetes despliegan la imagen aprobada sin reconstruirla; validación del usuario de Docker Hub (PR #51).
+- El `docker build` descarga dependencias desde el espejo de Maven Central en Google Cloud, por los HTTP 429 de Maven Central (PR #52).
 
 ## [1.3.4] - 2026-11-30
 
