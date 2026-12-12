@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Imagen multi-stage del microservicio Pagos
 #  - deps:    descarga las dependencias de Maven una sola vez (capa en caché).
-#  - test:    imagen de pruebas; al ejecutarla corre JUnit + Cucumber + JaCoCo DENTRO del contenedor (EFT - IE7).
+#  - test:    imagen de pruebas; al ejecutarla corre JUnit + Cucumber + JaCoCo DENTRO del contenedor (EFT).
 #  - build:   compila el JAR (no llega a la imagen final).
 #  - runtime: solo JRE 25 sobre Alpine, usuario no root y HEALTHCHECK (imagen que se publica).
 

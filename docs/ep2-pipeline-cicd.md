@@ -6,13 +6,13 @@ despliegue automático trazable y orquestación.
 
 ## 1. Mapa de la pauta
 
-| IE | Qué se exige | Dónde está |
-| --- | --- | --- |
-| IE1 | Contenedores eficaces e imágenes optimizadas | [`Dockerfile`](../Dockerfile), [`.dockerignore`](../.dockerignore), job `docker` |
-| IE2 | Pruebas automatizadas de casos críticos que corren OK en el pipeline | `src/test`, JaCoCo 100%, jobs `calidad` y `test` |
-| IE3 | Escalabilidad y seguridad; análisis con bloqueo si falla | [`dependabot.yml`](../.github/dependabot.yml), Snyk, SonarCloud, Trivy, [`.snyk`](../.snyk), réplicas/límites |
-| IE4 | Despliegue automático completo y trazable en entorno cloud simulado | job `deploy` (Docker Swarm en el runner), tag = SHA |
-| IE5 | Orquestación eficiente y escalable | [`docker-compose.yml`](../docker-compose.yml), [`k8s/`](../k8s), job `kubernetes` |
+| Qué se exige | Dónde está |
+| --- | --- |
+| Contenedores eficaces e imágenes optimizadas | [`Dockerfile`](../Dockerfile), [`.dockerignore`](../.dockerignore), job `docker` |
+| Pruebas automatizadas de casos críticos que corren OK en el pipeline | `src/test`, JaCoCo 100%, jobs `calidad` y `test` |
+| Escalabilidad y seguridad; análisis con bloqueo si falla | [`dependabot.yml`](../.github/dependabot.yml), Snyk, SonarCloud, Trivy, [`.snyk`](../.snyk), réplicas/límites |
+| Despliegue automático completo y trazable en entorno cloud simulado | job `deploy` (Docker Swarm en el runner), tag = SHA |
+| Orquestación eficiente y escalable | [`docker-compose.yml`](../docker-compose.yml), [`k8s/`](../k8s), job `kubernetes` |
 
 ## 2. Etapas del pipeline
 
@@ -40,7 +40,7 @@ flowchart LR
 | `deploy` | Docker Swarm | no se alcanzan 2/2 réplicas sanas o la API no responde |
 | `kubernetes` | kind, kubectl | el *rollout* no termina o un pod eliminado no se recrea |
 
-## 3. IE1 — Contenedor optimizado
+## 3. Contenedor optimizado
 
 - **Multi-stage:** la etapa `build` (Maven + JDK 25) compila el JAR; la imagen final solo lleva el **JRE 25 sobre Alpine** y el JAR.
 - **Usuario no root** con UID numérico `10001` (permite a Kubernetes verificar `runAsNonRoot`).
@@ -48,7 +48,7 @@ flowchart LR
 - **`.dockerignore`:** solo `pom.xml` y `src/` entran al contexto de build (sin `.git`, docs ni secretos).
 - El job `docker` verifica usuario, HEALTHCHECK y hace una prueba de humo del contenedor.
 
-## 4. IE2 — Pruebas automatizadas
+## 4. Pruebas automatizadas
 
 | Tipo | Archivo | Casos críticos cubiertos |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ flowchart LR
 **JaCoCo** exige 100% de cobertura de líneas (`jacoco:check`); el porcentaje se publica en el resumen
 de cada ejecución y los reportes (Surefire, JaCoCo, Cucumber) quedan como artefacto `reportes-calidad`.
 
-## 5. IE3 — Seguridad, escalabilidad y política de bloqueo
+## 5. Seguridad, escalabilidad y política de bloqueo
 
 **Dependabot** revisa semanalmente Maven, la imagen base de Docker y las GitHub Actions, y abre PRs hacia `develop`.
 
@@ -79,7 +79,7 @@ de cada ejecución y los reportes (Surefire, JaCoCo, Cucumber) quedan como artef
 **Escalabilidad:** 2 réplicas, límites de 0,5 CPU / 512 MB y reservas de 0,25 CPU / 256 MB por réplica
 (Compose/Swarm); en Kubernetes `requests`/`limits` y un **HPA** de 2 a 4 réplicas al 70% de CPU.
 
-## 6. IE4 — Despliegue automático y trazabilidad
+## 6. Despliegue automático y trazabilidad
 
 El job `deploy` corre solo si `calidad`, `test`, `seguridad`, `sonarqube` y `docker` pasaron:
 
@@ -91,7 +91,7 @@ El job `deploy` corre solo si `calidad`, `test`, `seguridad`, `sonarqube` y `doc
 **Trazabilidad:** commit → PR → ejecución de Actions → imagen con el mismo SHA → réplicas desplegadas.
 Las versiones publicadas en `main` se etiquetan con SemVer y se registran en el [`CHANGELOG`](../CHANGELOG.md).
 
-## 7. IE5 — Orquestación
+## 7. Orquestación
 
 | Opción | Archivo | Qué aporta |
 | --- | --- | --- |

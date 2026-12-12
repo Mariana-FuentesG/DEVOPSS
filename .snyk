@@ -1,4 +1,4 @@
-# Política de Snyk (EP2 - IE3)
+# Política de Snyk (EP2)
 # Excepciones de riesgo aceptado: solo para vulnerabilidades SIN versión corregida,
 # con justificación y fecha de vencimiento. Al vencer, el pipeline vuelve a bloquear.
 version: v1.25.1

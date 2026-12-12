@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pruebas de aceptación de caja negra (EFT - IE13).
+# Pruebas de aceptación de caja negra (EFT).
 # Se ejecutan contra la imagen ya construida, corriendo como contenedor, ANTES de cualquier
 # despliegue a producción. Validan el comportamiento esperado por el negocio sobre la API real.
 # Uso: scripts/pruebas-aceptacion.sh [host:puerto]   (por defecto localhost:8080)

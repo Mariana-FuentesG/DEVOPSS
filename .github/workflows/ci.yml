@@ -112,7 +112,7 @@ jobs:
 
   test-contenedor:
     name: Pruebas dentro del contenedor (Docker, etapa test)
-    # EFT - IE7: las pruebas también se ejecutan dentro de un contenedor Docker,
+    # EFT: las pruebas también se ejecutan dentro de un contenedor Docker,
     # usando la misma imagen base de Maven/JDK 25 que se usa para compilar.
     needs: calidad
     runs-on: ubuntu-24.04
@@ -422,7 +422,7 @@ jobs:
 
   aceptacion:
     name: Pruebas de aceptación (caja negra sobre la imagen aprobada)
-    # EFT - IE13: validación funcional antes de liberar a producción.
+    # EFT: validación funcional antes de liberar a producción.
     needs: docker
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -453,7 +453,7 @@ jobs:
 
   publicar-dockerhub:
     name: Publicar imagen en Docker Hub
-    # EFT - IE7: la imagen aprobada (pruebas, Trivy y aceptación) se publica en un registro público.
+    # EFT: la imagen aprobada (pruebas, Trivy y aceptación) se publica en un registro público.
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'))
     needs: [aceptacion, deploy, kubernetes]
     runs-on: ubuntu-24.04
@@ -514,7 +514,7 @@ jobs:
 
   produccion:
     name: Producción con aprobación (Kubernetes + Istio + Prometheus + Kiali)
-    # EFT - IE13: el paso a producción exige aprobación manual (environment "production")
+    # EFT: el paso a producción exige aprobación manual (environment "production")
     # y solo ocurre desde main, después de las pruebas de aceptación y de publicar la imagen.
     # Se despliega la imagen descargada desde Docker Hub en un clúster con malla de servicios Istio.
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')

@@ -7,16 +7,16 @@ y el **freno automático** del pipeline ante fallas críticas.
 
 ## 1. Mapa de la pauta
 
-| IE | Qué se exige | Evidencia |
-| --- | --- | --- |
-| IE1 (20%) | Monitoreo y logs del microservicio | Container Insights + CloudWatch Logs, filtros de métricas y alarmas; Istio + Prometheus + Kiali + Grafana (sección 3) |
-| IE2 (20%) | Despliegue automatizado en Kubernetes en la nube con monitoreo | Job `deploy-eks`: ECR → EKS con Istio (sección 2) |
-| IE3 (10%) | Dashboard con tiempo de despliegue, cobertura, CPU/memoria, errores y disponibilidad | Dashboard CloudWatch **pagos-observabilidad** (sección 4) |
-| IE4 (10%) | Documentación del pipeline y su impacto | Este documento + [EP1](ep1-flujo-devops.md) + [EP2](ep2-pipeline-cicd.md) |
-| IE5 (20%) | Políticas de cumplimiento aplicadas automáticamente | Auditoría, Quality Gate, Snyk, Trivy, Dependabot y protección de ramas (sección 5) |
-| IE6 (20%) | El pipeline se detiene ante fallas críticas | PR #31 (seguridad) y PR #32 (calidad) (sección 6) |
+| Qué se exige | Evidencia |
+| --- | --- |
+| Monitoreo y logs del microservicio | Container Insights + CloudWatch Logs, filtros de métricas y alarmas; Istio + Prometheus + Kiali + Grafana (sección 3) |
+| Despliegue automatizado en Kubernetes en la nube con monitoreo | Job `deploy-eks`: ECR → EKS con Istio (sección 2) |
+| Dashboard con tiempo de despliegue, cobertura, CPU/memoria, errores y disponibilidad | Dashboard CloudWatch **pagos-observabilidad** (sección 4) |
+| Documentación del pipeline y su impacto | Este documento + [EP1](ep1-flujo-devops.md) + [EP2](ep2-pipeline-cicd.md) |
+| Políticas de cumplimiento aplicadas automáticamente | Auditoría, Quality Gate, Snyk, Trivy, Dependabot y protección de ramas (sección 5) |
+| El pipeline se detiene ante fallas críticas | PR #31 (seguridad) y PR #32 (calidad) (sección 6) |
 
-## 2. Despliegue en la nube: Amazon EKS (IE2)
+## 2. Despliegue en la nube: Amazon EKS
 
 ```mermaid
 flowchart LR
@@ -70,7 +70,7 @@ Ejecuciones de referencia: [run 46212149719](https://github.com/Mariana-FuentesG
 > está detenido, éstas no logran registrarse en el clúster; `deploy-eks.sh` lo detecta, las reemplaza y espera nodos
 > `Ready` antes de desplegar (PR #39).
 
-## 3. Monitoreo y logging (IE1)
+## 3. Monitoreo y logging
 
 | Pilar | Herramienta | Qué entrega |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ Ejecuciones de referencia: [run 46212149719](https://github.com/Mariana-FuentesG
    las métricas de la aplicación siguen disponibles por Prometheus/Micrometer e Istio.
 4. Tras el redespliegue (versión 1.3.2) la alarma volvió a **CORRECTO** (15:21 UTC).
 
-## 4. Dashboard de métricas clave (IE3)
+## 4. Dashboard de métricas clave
 
 Dashboard **pagos-observabilidad** (definido como código en [`monitoring/cloudwatch-dashboard.json`](../monitoring/cloudwatch-dashboard.json)
 y actualizado por el pipeline en cada despliegue):
@@ -135,7 +135,7 @@ y actualizado por el pipeline en cada despliegue):
 | Aumentan 5xx tras un despliegue | Rollback con `kubectl rollout undo` al SHA anterior (trazable en ECR) |
 | Pods en ejecución < 1 | La alarma notifica por SNS; revisar eventos y logs del pod |
 
-## 5. Políticas de cumplimiento (IE5)
+## 5. Políticas de cumplimiento
 
 | Política | Herramienta | Norma / buena práctica | Acción si falla |
 | --- | --- | --- | --- |
@@ -159,7 +159,7 @@ mismos análisis de seguridad y calidad antes de poder integrarse.
 
 ### 5.1 Protección de ramas
 
-Ruleset **Proteccion main y develop (EP3 IE5)** (activo, sin excepciones) sobre `main` y `develop`:
+Ruleset **Proteccion main y develop** (activo, sin excepciones) sobre `main` y `develop`:
 
 | Regla | Configuración | Qué asegura |
 | --- | --- | --- |
@@ -176,7 +176,7 @@ obligatorias. En un equipo la regla se ajustaría a 1 aprobación.
 
 ![Status checks obligatorios del ruleset](evidencias-ep3/branch_protection_checks.png)
 
-## 6. Freno automático ante fallas críticas (IE6)
+## 6. Freno automático ante fallas críticas
 
 | Caso | PR | Qué se introdujo | Qué falló | Qué no se ejecutó |
 | --- | --- | --- | --- | --- |
