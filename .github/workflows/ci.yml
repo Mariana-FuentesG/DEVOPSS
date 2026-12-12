@@ -306,7 +306,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Descargar la imagen aprobada (sin reconstruir)
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: imagen-pagos-svc
 
@@ -381,7 +381,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Descargar la imagen aprobada (sin reconstruir)
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: imagen-pagos-svc
 
@@ -431,7 +431,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Descargar la imagen aprobada
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: imagen-pagos-svc
 
@@ -479,7 +479,7 @@ jobs:
           fi
 
       - name: Descargar la imagen aprobada
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: imagen-pagos-svc
 
