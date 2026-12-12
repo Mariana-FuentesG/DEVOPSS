@@ -1,4 +1,4 @@
-# Deployment del microservicio Pagos en Kubernetes (EP2 - IE5)
+# Deployment del microservicio Pagos en Kubernetes (EP2)
 # 2 réplicas, rolling update sin caída, límites de recursos, probes y contexto no root.
 apiVersion: apps/v1
 kind: Deployment
