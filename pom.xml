@@ -21,7 +21,7 @@
         <java.version>25</java.version>
         <springdoc.version>3.2.0</springdoc.version>
         <cucumber.version>7.18.1</cucumber.version>
-        <checkstyle.version>10.26.1</checkstyle.version>
+        <checkstyle.version>14.5.0</checkstyle.version>
         <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
         <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
         <spotbugs-maven-plugin.version>4.9.8.2</spotbugs-maven-plugin.version>
