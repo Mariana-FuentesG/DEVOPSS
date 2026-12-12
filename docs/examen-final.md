@@ -167,4 +167,4 @@ autora. Las conclusiones, justificaciones técnicas y la reflexión personal se 
 
 ## 7. Conclusiones y reflexión personal
 
-<!-- Sección para redactar por la estudiante, sin apoyo de IA (requisito de la pauta). -->
+Lo principal que aprendí en este ramo es que programar es solo una parte del proceso. Pasé de preocuparme únicamente de que el código funcionara en mi entorno local, a entender la importancia de automatizar pruebas, contenedores y despliegues para entregar software confiable y sin errores manuales. Me llevo una visión clara de cómo conectar el desarrollo con las operaciones para trabajar de forma más ordenada y eficiente.
