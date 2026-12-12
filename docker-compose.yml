@@ -1,4 +1,4 @@
-# Orquestación con Docker Compose / Docker Swarm (EP2 - IE4 / IE5)
+# Orquestación con Docker Compose / Docker Swarm (EP2)
 #   Local:  docker compose up -d --build
 #   Swarm:  docker swarm init && IMAGE_TAG=<sha> docker stack deploy -c docker-compose.yml pagos
 services:

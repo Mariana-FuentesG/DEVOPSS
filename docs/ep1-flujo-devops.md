@@ -5,15 +5,15 @@ microservicio **Pagos**, la trazabilidad de cada cambio y el rol de GitHub Actio
 
 ## 1. Mapa de la pauta
 
-| Apartado / IE | Evidencia en el repositorio |
+| Apartado | Evidencia en el repositorio |
 | --- | --- |
-| Ramas `main`, `develop`, `feature/*`, `hotfix/*` (IE5) | [Ramas del repositorio](https://github.com/Mariana-FuentesG/DEVOPSS/branches/all) |
-| GitFlow justificado (IE1) | [Guía, sección 1](guia-buenas-practicas.md#1-modelos-de-ramificación) |
-| 2+ features y 1 hotfix por Pull Request (IE2) | Tabla de trazabilidad (sección 2) |
-| Convenciones de commits, merge, ramas y revisión (IE5) | [docs/guia-buenas-practicas.md](guia-buenas-practicas.md) y [plantilla de PR](../.github/pull_request_template.md) |
-| Acción de GitHub Actions en push a `develop` y PR a `main` (IE3/IE4) | [.github/workflows/ci.yml](../.github/workflows/ci.yml) y sección 3 |
+| Ramas `main`, `develop`, `feature/*`, `hotfix/*` | [Ramas del repositorio](https://github.com/Mariana-FuentesG/DEVOPSS/branches/all) |
+| GitFlow justificado | [Guía, sección 1](guia-buenas-practicas.md#1-modelos-de-ramificación) |
+| 2+ features y 1 hotfix por Pull Request | Tabla de trazabilidad (sección 2) |
+| Convenciones de commits, merge, ramas y revisión | [docs/guia-buenas-practicas.md](guia-buenas-practicas.md) y [plantilla de PR](../.github/pull_request_template.md) |
+| Acción de GitHub Actions en push a `develop` y PR a `main` | [.github/workflows/ci.yml](../.github/workflows/ci.yml) y sección 3 |
 
-## 2. Trazabilidad del código (IE2)
+## 2. Trazabilidad del código
 
 Cada cambio nace en una rama con nombre según la guía, se registra con un commit
 Conventional Commits, se publica con `git push`, entra por Pull Request y queda verificado por
@@ -44,7 +44,7 @@ git checkout develop && git pull
 Hotfix (PR #5): la rama sale de `main`, vuelve a `main` por PR (versión 1.0.1) y después
 `main` se integra en `develop` (PR #6) para que la corrección no se pierda en la próxima versión.
 
-## 3. GitHub Actions y su rol en CI/CD (IE3 / IE4)
+## 3. GitHub Actions y su rol en CI/CD
 
 El workflow [`ci.yml`](../.github/workflows/ci.yml) se ejecuta en runners de GitHub
 (máquinas virtuales Ubuntu en la nube), que actúan como **entorno cloud simulado** de integración:

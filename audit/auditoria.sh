@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Auditoría de cumplimiento del repositorio (EP3 - IE5).
+# Auditoría de cumplimiento del repositorio (EP3).
 # Reglas basadas en OWASP Top 10 (A02/A05), CIS Docker Benchmark y buenas prácticas de Kubernetes.
 # Termina con código 1 si alguna regla crítica falla: el pipeline se detiene.
 set -uo pipefail
