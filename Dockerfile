@@ -6,7 +6,7 @@
 #  - runtime: solo JRE 25 sobre Alpine, usuario no root y HEALTHCHECK (imagen que se publica).
 
 # ---- Etapa 1: dependencias ----
-FROM maven:3.9-eclipse-temurin-25 AS deps
+FROM maven:3.10.0-eclipse-temurin-27 AS deps
 WORKDIR /app
 # Maven Central limita las descargas desde runners compartidos (HTTP 429): se usa su espejo
 # oficial en Google Cloud y, además, reintentos con espera creciente.
