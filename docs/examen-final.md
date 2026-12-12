@@ -142,7 +142,21 @@ pruebas de aceptación y producción protegida con aprobación.
 Para la demostración en vivo conviene abrir la ejecución más reciente de `main`, mostrar el job
 `produccion` esperando aprobación, aprobarlo y revisar el resumen con las métricas de Istio.
 
-## 5. Uso de inteligencia artificial
+## 5. Evidencias del examen final
+
+Ejecución de `main` [#114](https://github.com/Mariana-FuentesG/DEVOPSS/actions/runs/48189085724) (release 1.4.1, hotfix `hotfix/metricas-istio`):
+
+| # | Evidencia | Archivo |
+| --- | --- | --- |
+| 1 | Pipeline completo en verde, detenido esperando la aprobación del environment `production` | [eft-01](evidencias-eft/eft-01-pipeline-esperando-aprobacion.jpg) |
+| 2 | Despliegue pendiente de revisión (`production` — *Review needed*) | [eft-02](evidencias-eft/eft-02-despliegue-pendiente-production.jpg) |
+| 3 | Ejecución de `main` terminada con éxito después de la aprobación | [eft-03](evidencias-eft/eft-03-pipeline-main-success.png) |
+| 4 | Regla de protección: despliegue aprobado por Mariana-FuentesG en `production` | [eft-04](evidencias-eft/eft-04-aprobacion-production.jpg) |
+| 5 | Producción: imagen `marianafuentes/pagos-svc` desde Docker Hub, 8/8 pruebas de aceptación, Istio 1.26.2 con sidecar, `istio_requests_total` = 70 (200: 60, 404: 10) en Prometheus y API de Kiali HTTP 200 | [eft-05](evidencias-eft/eft-05-produccion-istio-prometheus-kiali.jpg) |
+
+Versiones publicadas como tags SemVer: `v1.0.0` … `v1.4.0` y `v1.4.1` (release en GitHub).
+
+## 6. Uso de inteligencia artificial
 
 Se utilizó *Claude Opus 5.5* (Anthropic, 2026) como apoyo para construir los nuevos jobs del pipeline, el
 script de pruebas de aceptación y redactar esta documentación técnica. Todo el contenido fue revisado por la
@@ -151,6 +165,6 @@ autora. Las conclusiones, justificaciones técnicas y la reflexión personal se 
 - Anthropic. (2026). *Claude Opus 5.5* (versión de diciembre) [Modelo Grande de Lenguaje]. <https://claude.ai/>
 - Bibliotecas Duoc UC. (2025). *Uso ético de la inteligencia artificial: cita y referencia en APA*. <https://bibliotecas.duoc.cl/ia>
 
-## 6. Conclusiones y reflexión personal
+## 7. Conclusiones y reflexión personal
 
 <!-- Sección para redactar por la estudiante, sin apoyo de IA (requisito de la pauta). -->
